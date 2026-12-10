@@ -4,7 +4,13 @@ import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import Header from "@/components/Header";
+import Footer from "@/components/Footer";
 import { getArticleBySlug, getAllArticles } from "@/lib/articles";
+import {
+  CustomArticleSidebar,
+  CustomAudioPlayerCard,
+} from "@/components/ArticleAudioSidebar";
+import { getDomainStyle } from "@/lib/niche-data";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -51,87 +57,96 @@ export default async function BlogArticlePage({ params }: PageProps) {
     month: "long",
     year: "numeric",
   });
+  const domainStyle = getDomainStyle(article.category);
+  const trackId = `blog-${slug}`;
 
   return (
-    <div className="min-h-screen bg-[#FFFDF7] pt-[70px] pb-24 font-sans">
+    <div className="min-h-screen flex flex-col">
       <Header />
+      <main id="view-article">
+        <div className="wrap art-wrap">
+          <article className="art">
+            <nav className="crumb" aria-label="Fil d'Ariane">
+              <Link href="/">Accueil</Link>
+              <span>/</span>
+              <Link href="/#features">Fonctionnalités</Link>
+              <span>/</span>
+              <span>{article.category}</span>
+            </nav>
 
-      {/* Header vert */}
-      <header className="bg-[#1A3D3B] text-white pt-8 pb-16 px-6 relative overflow-hidden">
-        <div className="max-w-3xl mx-auto relative z-10">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-            <Link
-              href="/#features"
-              className="inline-flex items-center gap-2 text-white/80 hover:text-white transition-colors text-sm font-medium"
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M15 18l-6-6 6-6" />
-              </svg>
-              Retour
-            </Link>
+            <h1>{article.title}</h1>
 
-            <div className="flex items-center gap-3">
-              <span className="bg-[#4ADE80] text-[#1A3D3B] px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
-                {article.category}
-              </span>
-              <span className="text-white/60 text-xs font-medium bg-white/10 px-3 py-1 rounded-full">
-                📅 {dateStr}
-              </span>
-              <span className="text-white/60 text-xs font-medium bg-white/10 px-3 py-1 rounded-full">
-                ⏱ {article.readTime}
-              </span>
+            <div className="art-lv">
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 10,
+                  flexWrap: "wrap",
+                }}
+              >
+                <span className="tag" style={{ background: domainStyle.soft }}>
+                  <span
+                    className="dot"
+                    style={{ background: domainStyle.color }}
+                  />
+                  {article.category}
+                </span>
+                <span className="time">
+                  {dateStr} · {article.readTime}
+                </span>
+              </div>
+              <Link href="/#features" className="btn btn-ghost btn-sm">
+                ← Toutes les fonctionnalités
+              </Link>
             </div>
-          </div>
 
-          <h1 className="text-3xl md:text-4xl font-bold leading-tight mb-4 text-[#F0FDF4] font-serif">
-            {article.title}
-          </h1>
-          <p className="text-lg md:text-xl text-[#A7F3D0] max-w-2xl leading-relaxed">
-            {article.excerpt}
-          </p>
-        </div>
+            <p className="chapo">{article.excerpt}</p>
 
-        <div className="absolute top-0 right-0 w-64 h-64 bg-[#4ADE80] opacity-10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none" />
-      </header>
+            <CustomAudioPlayerCard
+              trackId={trackId}
+              domain={article.category}
+              title={article.title}
+              chapo={article.excerpt}
+              markdownBody={article.content}
+              href={`/blog/${slug}`}
+            />
 
-      {/* Contenu */}
-      <main className="max-w-3xl mx-auto px-6 -mt-10 relative z-20">
-        <div className="bg-white rounded-3xl p-8 md:p-12 shadow-[0_4px_40px_rgba(0,0,0,0.06)] border border-gray-100/50">
-          <div
-            className="prose prose-lg prose-emerald max-w-none
-            prose-headings:font-serif prose-headings:text-[#1A3D3B] prose-headings:font-bold
-            prose-p:text-gray-600 prose-p:leading-relaxed
-            prose-li:text-gray-600
-            prose-strong:text-[#1A3D3B] prose-strong:font-bold
-            prose-a:text-[#10B981] prose-a:no-underline hover:prose-a:underline
-            prose-table:text-sm
-            prose-th:text-[#1A3D3B] prose-th:font-bold
-            [&>h2]:text-2xl [&>h2]:mt-10 [&>h2]:mb-4
-            [&>h3]:text-xl [&>h3]:mt-8 [&>h3]:mb-3
-            [&>ul>li]:marker:text-[#4ADE80]
-          "
-          >
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>
-              {article.content}
-            </ReactMarkdown>
-          </div>
-
-          <div className="mt-12 pt-6 border-t border-gray-100 flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs text-gray-400">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-              </svg>
-              Contenu vérifié par l&apos;équipe Niche
-            </div>
-            <Link
-              href="/#features"
-              className="text-sm text-[#1A3D3B] font-semibold hover:underline"
+            <div
+              className="art-body prose prose-lg max-w-none mt-8
+                prose-headings:text-[#1a3d3b] prose-headings:font-bold
+                prose-p:text-[#2d3748] prose-p:leading-relaxed
+                prose-li:text-[#475569]
+                prose-strong:text-[#1a3d3b]
+                prose-a:text-[#15803d]"
             >
-              ← Voir toutes les fonctionnalités
-            </Link>
-          </div>
+              <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                {article.content}
+              </ReactMarkdown>
+            </div>
+
+            <div
+              style={{
+                marginTop: 32,
+                paddingTop: 24,
+                borderTop: "1px solid var(--line)",
+              }}
+            >
+              <div className="kicker" style={{ color: "var(--body)" }}>
+                Contenu vérifié par l&apos;équipe Niche
+              </div>
+            </div>
+          </article>
+
+          <CustomArticleSidebar
+            trackId={trackId}
+            domain={article.category}
+            backHref="/#features"
+            backLabel="Voir toutes les fonctionnalités"
+          />
         </div>
       </main>
+      <Footer />
     </div>
   );
 }

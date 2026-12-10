@@ -3,6 +3,14 @@ import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import Header from "@/components/Header";
+import Footer from "@/components/Footer";
+import {
+  CustomArticleSidebar,
+  CustomAudioPlayerCard,
+} from "@/components/ArticleAudioSidebar";
+import { getDomainStyle } from "@/lib/niche-data";
+
+export const dynamic = "force-dynamic";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -59,122 +67,132 @@ export default async function NewsletterPage({ params }: PageProps) {
 
   if (error || !recap) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-8 bg-[#FFFDF7]">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold text-[#1A3D3B] mb-4">
-            Veille introuvable
-          </h1>
-          <p className="text-gray-600 mb-6">
-            Impossible de trouver cette veille. Elle a peut-être été supprimée.
-          </p>
-          <Link
-            href="/"
-            className="px-6 py-2 bg-[#1A3D3B] text-white rounded-xl font-medium hover:bg-[#153230] transition-colors"
-          >
-            Retour au tableau de bord
-          </Link>
-        </div>
+      <div className="min-h-screen flex flex-col">
+        <Header />
+        <main className="nf404" style={{ flex: 1 }}>
+          <div>
+            <b>404</b>
+            <h1 style={{ fontSize: 32, marginTop: 10 }}>Veille introuvable</h1>
+            <p className="lead">
+              Impossible de trouver cette veille. Elle a peut-être été
+              supprimée.
+            </p>
+            <div
+              style={{
+                display: "flex",
+                gap: 12,
+                justifyContent: "center",
+                marginTop: 24,
+              }}
+            >
+              <Link href="/" className="btn btn-dark">
+                Retour au tableau de bord
+              </Link>
+            </div>
+          </div>
+        </main>
+        <Footer />
       </div>
     );
   }
 
-  // Helper date
   const dateStr = new Date(recap.created_at).toLocaleDateString("fr-FR", {
     day: "numeric",
     month: "short",
     year: "numeric",
   });
+  const domainName = sujetNom || "Veille";
+  const domainStyle = getDomainStyle(domainName);
+  const trackId = `recap-${recap.id_recap}`;
+  const chapo = sujetNom
+    ? `Veille ${sujetNom} — points clés et analyse.`
+    : "Points clés et analyse pour votre veille stratégique.";
 
   return (
-    <div className="min-h-screen bg-[#FFFDF7] pt-[70px] pb-24 font-sans">
+    <div className="min-h-screen flex flex-col">
       <Header />
-      {/* Header Block - Green */}
-      <header className="bg-[#1A3D3B] text-white pt-8 pb-16 px-6 relative overflow-hidden">
-        <div className="max-w-3xl mx-auto relative z-10 font-sans">
-          {/* Top Bar: Back & Tag/Date */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-2 text-white/80 hover:text-white transition-colors text-sm font-medium"
-            >
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+      <main id="view-article">
+        <div className="wrap art-wrap">
+          <article className="art">
+            <nav className="crumb" aria-label="Fil d'Ariane">
+              <Link href="/">Accueil</Link>
+              <span>/</span>
+              <Link href="/app">Mon espace</Link>
+              <span>/</span>
+              <span>{domainName}</span>
+            </nav>
+
+            <h1>{recap.titre || "L'essentiel de la semaine"}</h1>
+
+            <div className="art-lv">
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 10,
+                  flexWrap: "wrap",
+                }}
               >
-                <path d="M15 18l-6-6 6-6" />
-              </svg>
-              Retour
-            </Link>
-
-            <div className="flex items-center gap-3">
-              <span className="bg-[#4ADE80] text-[#1A3D3B] px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
-                {sujetNom || "Veille"}
-              </span>
-              <span className="text-white/60 text-xs font-medium bg-white/10 px-3 py-1 rounded-full">
-                📅 {dateStr}
-              </span>
+                <span className="tag" style={{ background: domainStyle.soft }}>
+                  <span
+                    className="dot"
+                    style={{ background: domainStyle.color }}
+                  />
+                  {domainName}
+                </span>
+                <span className="time">{dateStr}</span>
+              </div>
+              <Link href="/" className="btn btn-ghost btn-sm">
+                ← Retour à mon espace
+              </Link>
             </div>
-          </div>
 
-          {/* Title Section */}
-          <h1 className="text-3xl md:text-4xl font-bold leading-tight mb-4 text-[#F0FDF4] font-serif">
-            {recap.titre || "L'essentiel de la semaine"}
-          </h1>
-          <p className="text-lg md:text-xl text-[#A7F3D0] max-w-2xl leading-relaxed">
-            {sujetNom
-              ? `Veille ${sujetNom} — points clés et analyse.`
-              : "Points clés et analyse pour votre veille stratégique."}
-          </p>
-        </div>
+            <p className="chapo">{chapo}</p>
 
-        {/* Decorative background element */}
-        <div className="absolute top-0 right-0 w-64 h-64 bg-[#4ADE80] opacity-10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none" />
-      </header>
+            <CustomAudioPlayerCard
+              trackId={trackId}
+              domain={domainName}
+              title={recap.titre || "L'essentiel de la semaine"}
+              chapo={chapo}
+              markdownBody={recap.contenu || ""}
+              href={`/newsletter/${id}`}
+            />
 
-      {/* Main Content Card */}
-      <main className="max-w-3xl mx-auto px-6 -mt-10 relative z-20">
-        <div className="bg-white rounded-3xl p-8 md:p-12 shadow-[0_4px_40px_rgba(0,0,0,0.06)] border border-gray-100/50">
-          <div
-            className="prose prose-lg prose-emerald max-w-none 
-            prose-headings:font-serif prose-headings:text-[#1A3D3B] prose-headings:font-bold
-            prose-p:text-gray-600 prose-p:leading-relaxed
-            prose-li:text-gray-600
-            prose-strong:text-[#1A3D3B] prose-strong:font-bold
-            prose-a:text-[#10B981] prose-a:no-underline hover:prose-a:underline
-            [&>h2]:text-2xl [&>h2]:mt-10 [&>h2]:mb-6
-            [&>ul>li]:marker:text-[#4ADE80] [&>ul>li]:marker:content-['●'] [&>ul>li]:pl-2
-            "
-          >
-            <ReactMarkdown>
-              {recap.contenu || "Contenu non disponible."}
-            </ReactMarkdown>
-          </div>
-
-          {/* Source Footer */}
-          <div className="mt-12 pt-6 border-t border-gray-100 flex items-center gap-2 text-xs text-gray-400">
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+            <div
+              className="art-body prose prose-lg max-w-none mt-8
+                prose-headings:text-[#1a3d3b] prose-headings:font-bold
+                prose-p:text-[#2d3748] prose-p:leading-relaxed
+                prose-li:text-[#475569]
+                prose-strong:text-[#1a3d3b]
+                prose-a:text-[#15803d]"
             >
-              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
-              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
-            </svg>
-            Source : Veille Niche
-          </div>
+              <ReactMarkdown>
+                {recap.contenu || "Contenu non disponible."}
+              </ReactMarkdown>
+            </div>
+
+            <div
+              style={{
+                marginTop: 32,
+                paddingTop: 24,
+                borderTop: "1px solid var(--line)",
+              }}
+            >
+              <div className="kicker" style={{ color: "var(--body)" }}>
+                Source : Veille Niche
+              </div>
+            </div>
+          </article>
+
+          <CustomArticleSidebar
+            trackId={trackId}
+            domain={domainName}
+            backHref="/"
+            backLabel="Retour à mon espace"
+          />
         </div>
       </main>
+      <Footer />
     </div>
   );
 }

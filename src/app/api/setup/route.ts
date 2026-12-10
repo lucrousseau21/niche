@@ -22,7 +22,7 @@ function getSupabase() {
   });
 }
 
-const MVP_SUBJECTS = [
+const MVP_SUBJECTS: { id_sujet: number; nom: string; description: string }[] = [
   {
     id_sujet: 1,
     nom: "Développement Fullstack & Web3",
@@ -39,7 +39,7 @@ const MVP_SUBJECTS = [
     nom: "Design d'Interface & UX",
     description: "UI, accessibilité, design systems et recherche utilisateur.",
   },
-] as const;
+];
 
 export async function POST() {
   console.log("Starting MVP subjects setup...");

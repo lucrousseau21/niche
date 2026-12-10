@@ -4,7 +4,7 @@ import recaps from "../../../../supabase/mvp-recaps.json";
 
 export const dynamic = "force-dynamic";
 
-const MVP_SUBJECTS = [
+const MVP_SUBJECTS: { id_sujet: number; nom: string; description: string }[] = [
   {
     id_sujet: 1,
     nom: "Développement Fullstack & Web3",
@@ -21,7 +21,7 @@ const MVP_SUBJECTS = [
     nom: "Design d'Interface & UX",
     description: "UI, accessibilité, design systems et recherche utilisateur.",
   },
-] as const;
+];
 
 export async function POST() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;

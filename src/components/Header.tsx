@@ -3,17 +3,17 @@
 import Link from "next/link";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
-import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import { User } from "@supabase/supabase-js";
+import { useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import type { User } from "@supabase/supabase-js";
+import { useNiche } from "@/components/NicheProvider";
 
 export default function Header() {
   const [user, setUser] = useState<User | null>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const menuButtonRef = useRef<HTMLButtonElement>(null);
-  const closeMenuButtonRef = useRef<HTMLButtonElement>(null);
-  const menuPanelRef = useRef<HTMLDivElement>(null);
+  const pathname = usePathname();
   const router = useRouter();
+  const { openPalette, openOnboarding } = useNiche();
 
   useEffect(() => {
     const supabase = createClient();
@@ -36,347 +36,186 @@ export default function Header() {
     };
   }, []);
 
-  useEffect(() => {
-    if (!isMenuOpen) return;
-
-    closeMenuButtonRef.current?.focus();
-    const menuButton = menuButtonRef.current;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setIsMenuOpen(false);
-        return;
-      }
-
-      if (event.key !== "Tab" || !menuPanelRef.current) return;
-      const focusable = menuPanelRef.current.querySelectorAll<HTMLElement>(
-        'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
-      );
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (!first || !last) return;
-
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      menuButton?.focus();
-    };
-  }, [isMenuOpen]);
-
   const handleSignOut = async () => {
     const supabase = createClient();
     await supabase.auth.signOut();
+    setIsMenuOpen(false);
     router.refresh();
     router.push("/");
   };
 
+  const isAdmin =
+    user?.email === "luc.rousseaupro@gmail.com" ||
+    user?.user_metadata?.grade === "admin";
+
+  const niveauxHref = user ? "/accueil#niveaux" : "/#niveaux";
+  const audioHref = user ? "/accueil#audio" : "/#audio";
+  const tarifsHref = user ? "/pricing" : "/#tarifs";
+  const espaceHref = user ? "/" : "/app";
+
+  const isActusActive =
+    pathname?.startsWith("/actus") || pathname?.startsWith("/niches");
+  const isEspaceActive =
+    pathname === "/app" || (Boolean(user) && pathname === "/");
+
   return (
-    <header className="fixed top-0 w-full z-50 bg-white shadow-sm border-b border-gray-50/50">
-      <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
-        {/* Logo */}
-        <Link href="/" className="inline-flex items-center">
+    <header className="top">
+      <div className="wrap nav">
+        {/* Vrai logo Niche */}
+        <Link href="/" className="logo" aria-label="Niche, accueil">
           <Image
             src="/images/Logo 1.svg"
             alt="Niche"
             width={120}
             height={40}
-            className="h-10 w-auto"
+            className="h-9 w-auto"
             priority
           />
         </Link>
 
-        {/* Mobile Hamburger */}
-        <button
-          ref={menuButtonRef}
-          type="button"
-          className="md:hidden p-2 -mr-2 text-[#1A3D3B]"
-          onClick={() => setIsMenuOpen(!isMenuOpen)}
-          aria-label={isMenuOpen ? "Fermer le menu" : "Ouvrir le menu"}
-          aria-expanded={isMenuOpen}
-          aria-controls={isMenuOpen ? "mobile-navigation" : undefined}
-        >
-          <svg
-            width="32"
-            height="32"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+        {/* Liens centraux */}
+        <nav className="nav-links" aria-label="Navigation principale">
+          <Link href={niveauxHref}>Niveaux</Link>
+          <Link
+            href="/actus"
+            aria-current={isActusActive ? "page" : undefined}
           >
-            <line x1="4" y1="6" x2="20" y2="6" />
-            <line x1="4" y1="12" x2="20" y2="12" />
-            <line x1="4" y1="18" x2="20" y2="18" />
-          </svg>
-        </button>
+            Actus
+          </Link>
+          <Link href={audioHref}>Audio</Link>
+          <Link href={tarifsHref}>Tarifs</Link>
+          <Link
+            href={espaceHref}
+            aria-current={isEspaceActive ? "page" : undefined}
+          >
+            Mon espace
+          </Link>
+        </nav>
 
-        {/* Desktop Nav */}
-        <nav className="hidden md:flex items-center gap-8 text-sm font-medium">
+        {/* Actions droite */}
+        <div className="nav-r">
+          <button
+            type="button"
+            className="search-btn"
+            onClick={openPalette}
+            aria-label="Rechercher (Ctrl+K)"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-3.5-3.5" />
+            </svg>
+            <span className="lbl">Rechercher une actu…</span>
+            <kbd>Ctrl K</kbd>
+          </button>
+
           {user ? (
             <>
-              {(user.email === "luc.rousseaupro@gmail.com" || user.user_metadata?.grade === "admin") && (
-                <Link
-                  href="/dashboard"
-                  className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#1A3D3B]/10 text-[#1A3D3B] hover:bg-[#1A3D3B]/20 transition"
-                >
-                  Dashboard Admin
+              {isAdmin && (
+                <Link href="/dashboard" className="btn btn-ghost btn-sm">
+                  Admin
                 </Link>
               )}
-              <Link
-                href="/settings"
-                className="text-gray-500 hover:text-[#1A3D3B] transition-colors"
-              >
+              <Link href="/settings" className="btn btn-ghost btn-sm">
                 Paramètres
               </Link>
-              <button
-                onClick={handleSignOut}
-                className="text-gray-500 hover:text-[#1A3D3B] transition-colors cursor-pointer"
-              >
-                Déconnexion
-              </button>
+              <Link href="/" className="btn btn-dark btn-sm">
+                Mon espace
+              </Link>
             </>
           ) : (
             <>
-              <Link
-                href="/#features"
-                className="text-gray-500 hover:text-[#1A3D3B] transition-colors"
-              >
-                Fonctionnalités
-              </Link>
-              <Link
-                href="/#pricing"
-                className="text-gray-500 hover:text-[#1A3D3B] transition-colors"
-              >
-                Tarifs
-              </Link>
-
-              {/* Separator */}
-              <div className="h-4 w-px bg-gray-200"></div>
-
-              <Link
-                href="/login"
-                className="bg-[#1A3D3B] text-white px-6 py-2.5 rounded-xl font-bold hover:opacity-90 transition-opacity"
-              >
+              <Link href="/login" className="btn btn-ghost btn-sm">
                 Se connecter
               </Link>
+              <button
+                type="button"
+                className="btn btn-dark btn-sm"
+                onClick={openOnboarding}
+              >
+                Créer ma veille
+              </button>
             </>
           )}
-        </nav>
 
-        {/* Mobile Menu Overlay */}
-        {isMenuOpen && (
-          <div className="fixed inset-0 z-50 md:hidden flex justify-end">
-            {/* Backdrop */}
-            <div
-              className="absolute inset-0 bg-black/20 backdrop-blur-sm"
-              onClick={() => setIsMenuOpen(false)}
-            ></div>
-
-            {/* Drawer */}
-            <div
-              ref={menuPanelRef}
-              id="mobile-navigation"
-              role="dialog"
-              aria-modal="true"
-              aria-label="Menu de navigation"
-              className="relative w-[300px] h-full bg-[#1A3D3B] flex flex-col shadow-2xl animate-in slide-in-from-right duration-300"
+          <button
+            type="button"
+            className="icon-btn menu-btn"
+            onClick={() => setIsMenuOpen((prev) => !prev)}
+            aria-expanded={isMenuOpen}
+            aria-controls="mnav"
+            aria-label={isMenuOpen ? "Fermer le menu" : "Ouvrir le menu"}
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              aria-hidden="true"
             >
-              {/* Drawer Header */}
-              <div className="p-8 pb-6">
-                <button
-                  ref={closeMenuButtonRef}
-                  type="button"
-                  onClick={() => setIsMenuOpen(false)}
-                  className="mb-4 min-h-11 rounded-lg px-3 text-white underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-                >
-                  Fermer le menu
-                </button>
-                <div className="mb-6 relative">
-                  <Image
-                    src="/NICHE_LOGO.png"
-                    alt="Niche Logo"
-                    width={140}
-                    height={48}
-                    className="h-12 w-auto object-contain brightness-0 invert"
-                  />
-                </div>
-                <div className="h-px w-full bg-white/10"></div>
-              </div>
-
-              {/* Navigation */}
-              <div className="flex-1 px-4 space-y-2 overflow-y-auto">
-                <Link
-                  href="/"
-                  className="flex items-center gap-3 px-4 py-3 bg-[#85F6C4] text-[#1A3D3B] rounded-xl font-medium"
-                  onClick={() => setIsMenuOpen(false)}
-                >
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-                    <polyline points="9 22 9 12 15 12 15 22"></polyline>
-                  </svg>
-                  Accueil
-                </Link>
-
-                <div
-                  title="Bientôt disponible"
-                  className="flex items-center gap-3 px-4 py-3 text-white/50 cursor-not-allowed rounded-xl font-medium"
-                >
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
-                    <polyline points="17 6 23 6 23 12"></polyline>
-                  </svg>
-                  Tendances
-                </div>
-
-                <div
-                  title="Bientôt disponible"
-                  className="flex items-center gap-3 px-4 py-3 text-white/50 cursor-not-allowed rounded-xl font-medium"
-                >
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
-                  </svg>
-                  Sauvegardés
-                </div>
-
-                <div
-                  title="Bientôt disponible"
-                  className="flex items-center gap-3 px-4 py-3 text-white/50 cursor-not-allowed rounded-xl font-medium"
-                >
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <line x1="18" y1="20" x2="18" y2="10"></line>
-                    <line x1="12" y1="20" x2="12" y2="4"></line>
-                    <line x1="6" y1="20" x2="6" y2="14"></line>
-                  </svg>
-                  Analytiques
-                </div>
-
-                <div
-                  title="Bientôt disponible"
-                  className="flex items-center gap-3 px-4 py-3 text-white/50 cursor-not-allowed rounded-xl font-medium"
-                >
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-                  </svg>
-                  Alertes
-                </div>
-
-                <Link
-                  href="/settings"
-                  className="flex items-center gap-3 px-4 py-3 text-white hover:bg-white/5 rounded-xl transition-colors font-medium"
-                  onClick={() => setIsMenuOpen(false)}
-                >
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <circle cx="12" cy="12" r="3"></circle>
-                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-                  </svg>
-                  Paramètres
-                </Link>
-              </div>
-
-              {/* Drawer Footer (User Profile) */}
-              <div className="p-6 border-t border-white/10 mt-auto">
-                {user ? (
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-[#85F6C4] flex items-center justify-center text-[#1A3D3B]">
-                      <svg
-                        width="24"
-                        height="24"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                        <circle cx="12" cy="7" r="4"></circle>
-                      </svg>
-                    </div>
-                    <div>
-                      <div className="text-white font-semibold text-sm">
-                        {user.email}
-                      </div>
-                      <div className="text-white/60 text-xs">Premium</div>
-                    </div>
-                  </div>
-                ) : (
-                  <Link
-                    href="/login"
-                    className="w-full bg-[#85F6C4] text-[#1A3D3B] px-6 py-3 rounded-xl font-bold flex items-center justify-center hover:opacity-90 transition-opacity"
-                    onClick={() => setIsMenuOpen(false)}
-                  >
-                    Se connecter
-                  </Link>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+        </div>
       </div>
+
+      {/* Menu mobile */}
+      <nav
+        className={`mnav${isMenuOpen ? " show" : ""}`}
+        id="mnav"
+        aria-label="Menu mobile"
+      >
+        <Link href={niveauxHref} onClick={() => setIsMenuOpen(false)}>
+          Niveaux de lecture
+        </Link>
+        <Link href="/actus" onClick={() => setIsMenuOpen(false)}>
+          Toutes les actus
+        </Link>
+        <Link href={audioHref} onClick={() => setIsMenuOpen(false)}>
+          Version audio
+        </Link>
+        <Link href={tarifsHref} onClick={() => setIsMenuOpen(false)}>
+          Tarifs
+        </Link>
+        <Link href={espaceHref} onClick={() => setIsMenuOpen(false)}>
+          Mon espace
+        </Link>
+        {user ? (
+          <>
+            {isAdmin && (
+              <Link href="/dashboard" onClick={() => setIsMenuOpen(false)}>
+                Dashboard Admin
+              </Link>
+            )}
+            <Link href="/settings" onClick={() => setIsMenuOpen(false)}>
+              Paramètres
+            </Link>
+            <button type="button" onClick={handleSignOut}>
+              Déconnexion
+            </button>
+          </>
+        ) : (
+          <>
+            <Link href="/login" onClick={() => setIsMenuOpen(false)}>
+              Se connecter
+            </Link>
+            <Link href="/signup" onClick={() => setIsMenuOpen(false)}>
+              Créer un compte
+            </Link>
+          </>
+        )}
+      </nav>
     </header>
   );
 }

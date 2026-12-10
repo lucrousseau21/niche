@@ -16,14 +16,16 @@ export default async function Home() {
   const subjects = user ? await fetchUserMvpSubjects(supabase, user.id) : [];
 
   return (
-    <div className="min-h-screen flex flex-col pt-24">
+    <div className="min-h-screen flex flex-col">
       <Header />
       {user ? (
         <DashboardHome user={user} subjects={subjects} />
       ) : (
-        <LandingPage />
+        <>
+          <LandingPage />
+          <Footer />
+        </>
       )}
-      <Footer />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Header from "@/components/Header";
 import { createClient } from "@/lib/supabase/client";
+import { CheckSvg } from "@/components/DomainCover";
 
 export default function Signup() {
   const router = useRouter();
@@ -18,6 +19,7 @@ export default function Signup() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const [message, setMessage] = useState<{
     type: "success" | "error";
@@ -52,6 +54,7 @@ export default function Signup() {
       return;
     }
 
+    setLoading(true);
     try {
       const { data, error } = await supabase.auth.signUp({
         email,
@@ -75,14 +78,11 @@ export default function Signup() {
         return;
       }
 
-      // Fallback: If no session but user exists, try explicit sign in
-      // This handles cases where auto-login might be skipped or behaves differently
       if (data.user) {
-        const { data: signInData } =
-          await supabase.auth.signInWithPassword({
-            email,
-            password,
-          });
+        const { data: signInData } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
 
         if (signInData.session) {
           router.push("/formulaire");
@@ -90,7 +90,6 @@ export default function Signup() {
         }
       }
 
-      // If still no session, likely email verification is required
       setMessage({
         type: "success",
         text: "Compte créé ! Si vous avez activé la confirmation par email, veuillez vérifier votre boîte de réception.",
@@ -100,227 +99,200 @@ export default function Signup() {
         type: "error",
         text: "Une erreur est survenue lors de l'inscription.",
       });
+    } finally {
+      setLoading(false);
     }
   }
 
   return (
-    <div
-      className="min-h-screen flex flex-col"
-      style={{ backgroundColor: "var(--color-forest)" }}
-    >
-      {/* HEADER */}
+    <div className="min-h-screen flex flex-col">
       <Header />
-
-      {/* ⭐ ESPACE AJOUTÉ ICI ⭐ */}
-      <div className="mt-20 flex flex-col items-center justify-center flex-1 p-4 w-full">
-        <div className="w-full max-w-md space-y-6">
-          <div className="text-center space-y-2">
-            <h1 className="text-4xl font-bold text-white title-font">
-              Créez votre compte
-            </h1>
-            <p className="text-white/80 body-font text-lg px-4">
-              Commencez votre veille intelligente dès aujourd&apos;hui
-            </p>
+      <main className="auth">
+        <aside className="auth-side">
+          <div className="kicker" style={{ color: "var(--green)" }}>
+            Niche.
           </div>
+          <h2>Votre veille, à votre niveau. En 30 secondes.</h2>
+          <ul>
+            <li>
+              <CheckSvg color="#4ade80" />8 niches du digital
+            </li>
+            <li>
+              <CheckSvg color="#4ade80" />3 niveaux : Découverte, Pratique,
+              Expert
+            </li>
+            <li>
+              <CheckSvg color="#4ade80" />
+              Chaque actu en version audio
+            </li>
+            <li>
+              <CheckSvg color="#4ade80" />
+              Annulation en 1 clic, satisfait ou remboursé 30 jours
+            </li>
+          </ul>
+        </aside>
 
-          <div className="bg-white rounded-[2rem] p-8 shadow-2xl">
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Nom */}
-              <div className="space-y-2">
-                <label htmlFor="lastName" className="text-sm font-medium text-gray-700 ml-1 body-font">
-                  Nom
-                </label>
-                <input
-                  id="lastName"
-                  name="lastName"
-                  autoComplete="family-name"
-                  required
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  className="w-full px-5 py-3 rounded-2xl bg-gray-50 border border-gray-100 
-                  focus:outline-none focus:ring-2 focus:ring-[var(--color-mint)] focus:bg-white 
-                  transition-all body-font text-gray-800"
-                />
+        <section className="auth-main">
+          <div className="auth-card">
+            <h1>Créer un compte</h1>
+            <p className="lead" style={{ marginTop: 8 }}>
+              Déjà inscrit ?{" "}
+              <Link href="/login" style={{ fontWeight: 600 }}>
+                Se connecter
+              </Link>
+            </p>
+
+            <form className="form" onSubmit={handleSubmit} noValidate>
+              <div className="row2">
+                <div className="field">
+                  <label htmlFor="firstName">Prénom</label>
+                  <input
+                    id="firstName"
+                    name="firstName"
+                    autoComplete="given-name"
+                    required
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="lastName">Nom</label>
+                  <input
+                    id="lastName"
+                    name="lastName"
+                    autoComplete="family-name"
+                    required
+                    value={lastName}
+                    onChange={(e) => setLastName(e.target.value)}
+                  />
+                </div>
               </div>
 
-              {/* Prénom */}
-              <div className="space-y-2">
-                <label htmlFor="firstName" className="text-sm font-medium text-gray-700 ml-1 body-font">
-                  Prénom
-                </label>
-                <input
-                  id="firstName"
-                  name="firstName"
-                  autoComplete="given-name"
-                  required
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                  className="w-full px-5 py-3 rounded-2xl bg-gray-50 border border-gray-100 
-                  focus:outline-none focus:ring-2 focus:ring-[var(--color-mint)] focus:bg-white 
-                  transition-all body-font text-gray-800"
-                />
-              </div>
-
-              {/* Email */}
-              <div className="space-y-2">
-                <label htmlFor="signupEmail" className="text-sm font-medium text-gray-700 ml-1 body-font">
-                  Adresse email
+              <div className="field">
+                <label htmlFor="signupEmail">
+                  Adresse e-mail professionnelle
                 </label>
                 <input
                   id="signupEmail"
                   name="email"
+                  type="email"
                   autoComplete="email"
+                  required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  type="email"
-                  required
-                  className="w-full px-5 py-3 rounded-2xl bg-gray-50 border border-gray-100 
-                  focus:outline-none focus:ring-2 focus:ring-[var(--color-mint)] focus:bg-white 
-                  transition-all body-font text-gray-800"
+                  placeholder="vous@entreprise.fr"
                 />
               </div>
 
-              {/* Mot de passe */}
-              <div className="space-y-2">
-                <label htmlFor="signupPassword" className="text-sm font-medium text-gray-700 ml-1 body-font">
-                  Mot de passe
-                </label>
-                <div className="relative">
+              <div className="field">
+                <label htmlFor="signupPassword">Mot de passe</label>
+                <div style={{ position: "relative" }}>
                   <input
                     id="signupPassword"
                     name="password"
+                    type={showPassword ? "text" : "password"}
                     autoComplete="new-password"
+                    required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    type={showPassword ? "text" : "password"}
-                    required
-                    className="w-full px-5 py-3 rounded-2xl bg-gray-50 border border-gray-100 
-                    focus:outline-none focus:ring-2 focus:ring-[var(--color-mint)] focus:bg-white 
-                    transition-all body-font text-gray-800"
+                    style={{ paddingRight: 44 }}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                    aria-label={
+                      showPassword
+                        ? "Masquer le mot de passe"
+                        : "Afficher le mot de passe"
+                    }
                     aria-pressed={showPassword}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                    style={{
+                      position: "absolute",
+                      right: 12,
+                      top: "50%",
+                      transform: "translateY(-50%)",
+                      background: "transparent",
+                      border: 0,
+                      cursor: "pointer",
+                      color: "var(--muted)",
+                      padding: 4,
+                    }}
                   >
-                    {showPassword ? (
-                      <svg
-                        width="20"
-                        height="20"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        viewBox="0 0 24 24"
-                      >
-                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                        <circle cx="12" cy="12" r="3" />
-                      </svg>
-                    ) : (
-                      <svg
-                        width="20"
-                        height="20"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        viewBox="0 0 24 24"
-                      >
-                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
-                        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
-                        <line x1="1" y1="1" x2="23" y2="23" />
-                      </svg>
-                    )}
+                    {showPassword ? "Masquer" : "Afficher"}
                   </button>
                 </div>
+                <small>8 caractères minimum conseillés.</small>
               </div>
 
-              {/* Confirmation mot de passe */}
-              <div className="space-y-2">
-                <label htmlFor="confirmPassword" className="text-sm font-medium text-gray-700 ml-1 body-font">
+              <div className="field">
+                <label htmlFor="confirmPassword">
                   Confirmer le mot de passe
                 </label>
-                <div className="relative">
+                <div style={{ position: "relative" }}>
                   <input
                     id="confirmPassword"
                     name="confirmPassword"
+                    type={showConfirmPassword ? "text" : "password"}
                     autoComplete="new-password"
+                    required
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    type={showConfirmPassword ? "text" : "password"}
-                    required
-                    className="w-full px-5 py-3 rounded-2xl bg-gray-50 border border-gray-100 
-                    focus:outline-none focus:ring-2 focus:ring-[var(--color-mint)] focus:bg-white 
-                    transition-all body-font text-gray-800"
+                    style={{ paddingRight: 44 }}
                   />
                   <button
                     type="button"
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    aria-label={showConfirmPassword ? "Masquer la confirmation du mot de passe" : "Afficher la confirmation du mot de passe"}
+                    onClick={() =>
+                      setShowConfirmPassword(!showConfirmPassword)
+                    }
+                    aria-label={
+                      showConfirmPassword
+                        ? "Masquer la confirmation du mot de passe"
+                        : "Afficher la confirmation du mot de passe"
+                    }
                     aria-pressed={showConfirmPassword}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                    style={{
+                      position: "absolute",
+                      right: 12,
+                      top: "50%",
+                      transform: "translateY(-50%)",
+                      background: "transparent",
+                      border: 0,
+                      cursor: "pointer",
+                      color: "var(--muted)",
+                      padding: 4,
+                    }}
                   >
-                    {showConfirmPassword ? (
-                      <svg
-                        width="20"
-                        height="20"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        viewBox="0 0 24 24"
-                      >
-                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                        <circle cx="12" cy="12" r="3" />
-                      </svg>
-                    ) : (
-                      <svg
-                        width="20"
-                        height="20"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        viewBox="0 0 24 24"
-                      >
-                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
-                        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
-                        <line x1="1" y1="1" x2="23" y2="23" />
-                      </svg>
-                    )}
+                    {showConfirmPassword ? "Masquer" : "Afficher"}
                   </button>
                 </div>
               </div>
 
-              {/* Case à cocher */}
-              <div className="flex items-center space-x-2 text-sm">
+              <label className="check-line">
                 <input
                   type="checkbox"
                   id="terms"
                   required
                   checked={acceptedTerms}
                   onChange={(e) => setAcceptedTerms(e.target.checked)}
-                  className="w-4 h-4 accent-[var(--color-mint)]"
                 />
-                <label htmlFor="terms" className="text-gray-700">
-                  J&apos;accepte les{" "}
-                  <Link
-                    href="/CGU"
-                    className="text-[var(--color-forest)] underline"
-                  >
-                    conditions d&apos;utilisation
+                <span>
+                  J’accepte les{" "}
+                  <Link href="/CGU" style={{ fontWeight: 600 }}>
+                    conditions générales
                   </Link>{" "}
-                  et j&apos;ai pris connaissance de la{" "}
-                  <Link href="/conf" className="text-[var(--color-forest)] underline">
+                  et la{" "}
+                  <Link href="/conf" style={{ fontWeight: 600 }}>
                     politique de confidentialité
                   </Link>
-                </label>
-              </div>
+                  .
+                </span>
+              </label>
 
-              {/* Message */}
               {message && (
                 <div
                   className={`p-3 rounded-xl text-sm text-center font-medium ${
                     message.type === "error"
-                      ? "bg-red-50 text-red-600"
+                      ? "bg-red-50 text-red-700"
                       : "bg-green-50 text-green-700"
                   }`}
                   role={message.type === "error" ? "alert" : "status"}
@@ -330,19 +302,20 @@ export default function Signup() {
                 </div>
               )}
 
-              {/* Bouton */}
               <button
                 type="submit"
-                className="w-full py-4 rounded-2xl font-bold text-lg text-[var(--color-forest)] bg-[var(--color-mint)] 
-                hover:opacity-90 hover:scale-[1.02] active:scale-[0.98] 
-                transition-all shadow-[0_4px_14px_rgba(133,246,196,0.5)]"
+                disabled={loading}
+                className="btn btn-dark"
+                style={{ width: "100%" }}
               >
-                Suivant
+                {loading
+                  ? "Création..."
+                  : "Créer mon compte et choisir mes niches"}
               </button>
             </form>
           </div>
-        </div>
-      </div>
+        </section>
+      </main>
     </div>
   );
 }

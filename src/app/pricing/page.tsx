@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Link from "next/link";
+import { CheckSvg } from "@/components/DomainCover";
+import { FAQ_ITEMS } from "@/lib/niche-data";
 
 export const metadata: Metadata = {
   title: "Tarifs | Niche.",
@@ -12,12 +14,13 @@ export const metadata: Metadata = {
 const plans = [
   {
     name: "Découverte",
-    price: "0€",
-    description: "Testez Niche gratuitement avant de passer à une offre payante.",
+    price: "0 €",
+    per: "/mois",
+    description: "Pour tester Niche",
     features: [
       "1 newsletter / semaine",
-      "Niches illimitées",
-      "Accès basique",
+      "1 niche au choix",
+      "1 niveau de lecture",
       "Avec publicités",
     ],
     buttonText: "Commencer gratuitement",
@@ -26,121 +29,118 @@ const plans = [
   },
   {
     name: "Premium",
-    price: "5.90€",
-    description: "Accès illimité à toutes les fonctionnalités premium.",
+    price: "5,90 €",
+    per: "/mois",
+    description: "Accès illimité à toutes les fonctionnalités",
     features: [
-      "Une newsletter / jour",
+      "1 newsletter / jour",
       "Niches illimitées",
-      "IA personnalisée",
-      "Accès base de données",
+      "3 niveaux de lecture par niche",
+      "Version audio de chaque actu",
+      "Base de connaissances",
       "Dashboard complet",
     ],
     buttonText: "Passer au Premium",
     href: "/paiement?plan=Premium&price=5.90€",
-    popular: true, // Met en valeur cette carte
+    popular: true,
   },
   {
     name: "Entreprise",
     price: "Sur devis",
-    description: "Offre sur mesure pour grands comptes et structures.",
+    per: "",
+    description: "Pour les équipes et les intégrations",
     features: [
-      "SLA et sécurité avancée",
-      "Accompagnement dédié",
-      "Intégrations personnalisées",
-      "Rapports sur mesure",
+      "Support prioritaire",
+      "Intégrations API",
+      "Sécurité avancée",
+      "100 % personnalisable",
+      "Accompagnement onboarding",
     ],
     buttonText: "Contactez-nous",
-    href: "mailto:niche.edito@gmail.com",
+    href: "/contact#entreprise",
     popular: false,
   },
 ];
 
 export default function Pricing() {
   return (
-    <div className="min-h-screen bg-[#F7FAF6] flex flex-col justify-between">
-      <div>
-        <Header />
-        
-        <main className="max-w-6xl mx-auto px-6 pt-32 pb-24">
-          {/* Section Titre */}
-          <div className="text-center mb-16">
-            <p className="text-sm uppercase tracking-[0.2em] text-[#1A3D3B]/70 font-semibold">
-              Abonnements
-            </p>
-            <h1 className="mt-4 text-4xl sm:text-5xl font-bold text-[#1A3D3B] tracking-tight">
-              Des tarifs simples, sans surprise
-            </h1>
-            <p className="mt-4 text-lg text-gray-500 max-w-xl mx-auto">
-              Commencez gratuitement, passez à la vitesse supérieure quand vous êtes prêt.
-            </p>
-          </div>
+    <div className="min-h-screen flex flex-col">
+      <Header />
 
-          {/* Grille des plans */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch">
-            {plans.map((plan) => (
-              <div
-                key={plan.name}
-                className={`flex flex-col justify-between rounded-3xl p-8 bg-white border transition duration-300 shadow-xl shadow-gray-200/40 relative ${
-                  plan.popular
-                    ? "border-[#4ADE80] ring-2 ring-[#4ADE80]/20 scale-105 md:-translate-y-2 z-10"
-                    : "border-gray-100 hover:border-gray-200"
-                }`}
-              >
-                {/* Badge populaire */}
-                {plan.popular && (
-                  <span className="absolute -top-4 left-1/2 -translate-x-1/2 bg-[#1A3D3B] text-white text-xs font-bold uppercase tracking-wider px-4 py-1.5 rounded-full">
-                    Le plus populaire
-                  </span>
-                )}
+      <main style={{ flex: 1 }}>
+        <section className="band">
+          <div className="wrap sec">
+            <div className="center">
+              <div className="kicker">Tarifs</div>
+              <h1 className="h2" style={{ marginTop: 8 }}>
+                Choisissez votre formule
+              </h1>
+              <p className="lead">
+                Transparence totale. Pas de frais cachés. Annulation en un clic.
+              </p>
+            </div>
 
-                <div>
-                  {/* Entête de la carte */}
-                  <div className="mb-6">
-                    <h3 className="text-xl font-bold text-[#1A3D3B]">{plan.name}</h3>
-                    <p className="mt-2 text-sm text-gray-500 min-h-[40px]">
-                      {plan.description}
-                    </p>
-                    <div className="mt-5 flex items-baseline text-[#1A3D3B]">
-                      <span className="text-4xl font-extrabold tracking-tight">{plan.price}</span>
-                      {plan.price !== "Sur devis" && (
-                        <span className="ml-1 text-sm font-semibold text-gray-500">/mois</span>
-                      )}
-                    </div>
+            <div className="plans">
+              {plans.map((p) => (
+                <div
+                  key={p.name}
+                  className={`plan${p.popular ? " pop" : ""}`}
+                >
+                  {p.popular && (
+                    <span className="pop-tag">Le plus populaire</span>
+                  )}
+                  <div>
+                    <h3>{p.name}</h3>
+                    <div className="desc">{p.description}</div>
                   </div>
-
-                  <hr className="border-gray-100 my-6" />
-
-                  {/* Liste des features */}
-                  <ul className="space-y-4 mb-8">
-                    {plan.features.map((feature, idx) => (
-                      <li key={idx} className="flex items-start gap-3 text-sm text-gray-600">
-                        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#4ADE80]/20 text-[#1A3D3B] text-xs font-bold mt-0.5">
-                          ✓
-                        </span>
-                        {feature}
+                  <div className="price">
+                    <b>{p.price}</b>
+                    {p.per && <span>{p.per}</span>}
+                  </div>
+                  <ul>
+                    {p.features.map((f) => (
+                      <li key={f}>
+                        <CheckSvg color={p.popular ? "#4ade80" : "#16a34a"} />
+                        {f}
                       </li>
                     ))}
                   </ul>
-                </div>
-
-                {/* Bouton d'action vers /paiement */}
-                <div>
-                  <Link
-                    href={plan.href}
-                    className={`w-full inline-flex justify-center rounded-2xl py-3.5 px-4 text-center text-sm font-semibold transition shadow-sm ${
-                      plan.popular
-                        ? "bg-[#1A3D3B] text-white hover:bg-[#162e2d]"
-                        : "bg-[#F2FBF4] text-[#1A3D3B] border border-[#E6F4EA] hover:bg-[#e1f5e6]"
-                    }`}
-                  >
-                    {plan.buttonText}
+                  <Link className="btn" href={p.href}>
+                    {p.buttonText}
                   </Link>
                 </div>
-              </div>
+              ))}
+            </div>
+
+            <p
+              style={{
+                textAlign: "center",
+                fontSize: 14,
+                color: "var(--muted)",
+                margin: "28px 0 0",
+              }}
+            >
+              Toutes les formules incluent : annulation en 1 clic · garantie
+              satisfait ou remboursé 30 jours · support réactif
+            </p>
+          </div>
+        </section>
+
+        <section className="wrap sec">
+          <div className="center">
+            <div className="kicker">Questions fréquentes</div>
+            <h2 className="h2">Tout ce qu&apos;il faut savoir</h2>
+          </div>
+          <div className="faq">
+            {FAQ_ITEMS.map((item, idx) => (
+              <details key={item.q} open={idx === 0}>
+                <summary>{item.q}</summary>
+                <p>{item.a}</p>
+              </details>
             ))}
           </div>
-        </main>
-      </div>
+        </section>
+      </main>
 
       <Footer />
     </div>

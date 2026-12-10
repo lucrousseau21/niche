@@ -1,261 +1,42 @@
-// app/formulaire/page.tsx
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { HiCheck, HiSparkles } from "react-icons/hi";
 import Header from "@/components/Header";
 import { createClient as createBrowserClient } from "@/lib/supabase/client";
-import { getNicheIcon } from "@/utils/nicheIcons";
 import { fetchMvpSubjectsCatalog } from "@/lib/profil-preferences";
 import { filterMvpSubjectIds } from "@/lib/mvp-subjects";
+import { getDomainStyle } from "@/lib/niche-data";
+import { ArrowRightSvg, CheckSvg, SparkSvg } from "@/components/DomainCover";
 
 const supabase = createBrowserClient();
 
-// --- Définitions des Types ---
-type Niche = string;
 type Level = "Débutant" | "Intermédiaire" | "Expert";
 
-const TOTAL_STEPS = 2;
-
-// --- Données pour les Niveaux ---
-const LEVEL_DATA: { name: Level; description: string }[] = [
-  { name: "Débutant", description: "Concepts de base et vulgarisation" },
-  { name: "Intermédiaire", description: "Analyses approfondies et tendances" },
-  { name: "Expert", description: "Insights techniques et recherches" },
+const LEVEL_DATA: { name: Level; label: string; description: string }[] = [
+  {
+    name: "Débutant",
+    label: "Découverte",
+    description: "Les bases, sans jargon. Concepts clés et vulgarisation.",
+  },
+  {
+    name: "Intermédiaire",
+    label: "Pratique",
+    description: "Ce que ça change pour vous. Actions concrètes et méthodes.",
+  },
+  {
+    name: "Expert",
+    label: "Expert",
+    description: "Analyse approfondie, KPI et enjeux stratégiques.",
+  },
 ];
-
-// =================================================================
-// 1. Composant Sélecteur de Niches (Étape 1)
-// =================================================================
 
 interface NicheItem {
   id: string;
-  name: Niche;
-  icon: React.ReactNode;
+  name: string;
+  description?: string;
 }
-
-interface NicheSelectorProps {
-  selectedNiches: Niche[];
-  onSelectNiche: (niche: Niche) => void;
-  onNext: () => void;
-  nicheData: NicheItem[];
-  isLoading: boolean;
-  error: string | null;
-}
-
-const NicheCard: React.FC<{
-  niche: Niche;
-  icon: React.ReactNode;
-  isSelected: boolean;
-  onSelect: () => void;
-}> = ({ niche, icon, isSelected, onSelect }) => (
-  <button
-    type="button"
-    onClick={onSelect}
-    aria-pressed={isSelected}
-    className={`
-      relative p-4 rounded-xl flex flex-col items-center justify-center space-y-2 text-center 
-      transition-all duration-200 w-full min-h-[100px]
-      ${
-        isSelected
-          ? "bg-[#E0F2F1] border-2 border-[#66BB6A] text-[#004d40] shadow-md"
-          : "bg-white border border-gray-200 text-gray-700 hover:border-gray-400"
-      }
-    `}
-  >
-    <div className="mb-1">{icon}</div>
-    <span className="text-sm font-semibold">{niche}</span>
-    {isSelected && (
-      <div className="absolute top-2 right-2 bg-[#66BB6A] rounded-full p-0.5 text-white">
-        <HiCheck className="w-3 h-3" />
-      </div>
-    )}
-  </button>
-);
-
-const NicheSelector: React.FC<NicheSelectorProps> = ({
-  selectedNiches,
-  onSelectNiche,
-  onNext,
-  nicheData,
-  isLoading,
-  error,
-}) => {
-  const isDisabled = selectedNiches.length === 0 || isLoading || !!error;
-
-  return (
-    <div className="flex flex-col h-full">
-      <div className="p-4 md:p-8 pt-0 pb-0 text-center">
-        <h2 className="text-3xl font-bold text-white mb-1">
-          Personnalisez vos newsletters
-        </h2>
-        <p className="text-gray-200 mb-6">Sélectionner vos préférences</p>
-      </div>
-
-      <div className="bg-white p-4 md:p-8 rounded-lg shadow-xl mx-4 md:mx-0">
-        <h3 className="text-xl font-semibold text-[#004d40] mb-4">
-          Sélectionnez vos niches
-        </h3>
-        <p className="text-sm text-gray-500 mb-6">
-          Choisissez les domaines qui vous intéressent
-        </p>
-
-        {isLoading && (
-          <div className="text-center text-gray-500" role="status" aria-live="polite">
-            Chargement des niches...
-          </div>
-        )}
-        {error && (
-          <div className="text-center text-red-700" role="alert">
-            Erreur de chargement: {error}
-          </div>
-        )}
-
-        {!isLoading && !error && (
-          <div className="grid grid-cols-2 gap-4">
-            {nicheData.map((niche) => (
-              <NicheCard
-                key={niche.id}
-                niche={niche.name}
-                icon={niche.icon}
-                isSelected={selectedNiches.includes(niche.id)}
-                onSelect={() => onSelectNiche(niche.id)}
-              />
-            ))}
-          </div>
-        )}
-
-        <p className="text-xs text-gray-500 mt-4">
-          {selectedNiches.length} niche{selectedNiches.length > 1 ? "s" : ""}{" "}
-          sélectionnée{selectedNiches.length > 1 ? "s" : ""}
-        </p>
-      </div>
-
-      <div className="p-4 pt-6 mt-auto">
-        <button
-          onClick={onNext}
-          disabled={isDisabled}
-          className={`
-            w-full py-3 rounded-xl text-lg font-semibold transition-colors duration-200
-            ${
-              isDisabled
-                ? "bg-gray-400 text-gray-900 cursor-not-allowed"
-                : "bg-[#66BB6A] text-white hover:bg-[#4CAF50] shadow-lg"
-            }
-          `}
-        >
-          Continuer
-        </button>
-      </div>
-    </div>
-  );
-};
-
-// =================================================================
-// 2. Composant Sélecteur de Niveau (Étape 2)
-// =================================================================
-
-interface LevelSelectorProps {
-  selectedLevel: Level | null;
-  onSelectLevel: (level: Level) => void;
-  onNext: () => void;
-  isSubmitting: boolean;
-}
-
-const LevelCard: React.FC<{
-  level: Level;
-  description: string;
-  isSelected: boolean;
-  onSelect: () => void;
-}> = ({ level, description, isSelected, onSelect }) => (
-  <button
-    type="button"
-    onClick={onSelect}
-    aria-pressed={isSelected}
-    className={`
-        p-4 rounded-xl text-left w-full transition-all duration-200 border
-        ${
-          isSelected
-            ? "bg-[#FBE9E7] border-[#D84315] text-[#3E2723] shadow-md"
-            : "bg-white border-gray-200 text-gray-700 hover:border-gray-400"
-        }
-      `}
-  >
-    <div>
-      <h3 className="text-lg font-semibold text-[#004d40]">{level}</h3>
-      <p className="text-sm text-gray-500">{description}</p>
-    </div>
-  </button>
-);
-
-const AIInfoCard = () => (
-  <div className="p-5 rounded-xl text-left w-full bg-[#113838] text-white flex flex-col gap-2 shadow-lg mt-2">
-    <div className="flex items-center gap-2 mb-1">
-      <HiSparkles className="text-[#66BB6A] text-xl" />
-      <h3 className="text-lg font-semibold">IA Personnalisée</h3>
-    </div>
-    <p className="text-sm text-gray-300 leading-relaxed">
-      Notre IA s&apos;adapte automatiquement à votre niveau et affine le contenu
-      au fil de vos lectures.
-    </p>
-  </div>
-);
-
-const LevelSelector: React.FC<LevelSelectorProps> = ({
-  selectedLevel,
-  onSelectLevel,
-  onNext,
-  isSubmitting,
-}) => {
-  const isDisabled = !selectedLevel || isSubmitting;
-
-  return (
-    <div className="flex flex-col h-full">
-      <div className="p-4 md:p-8 pt-0 pb-0 text-center">
-        <h2 className="text-3xl font-bold text-white mb-8">
-          Personnalisez votre niveau
-        </h2>
-      </div>
-
-      <div className="bg-white p-4 md:p-8 rounded-lg shadow-xl mx-4 md:mx-0 flex-grow">
-        <div className="flex flex-col space-y-3">
-          {LEVEL_DATA.map((level) => (
-            <LevelCard
-              key={level.name}
-              level={level.name}
-              description={level.description}
-              isSelected={selectedLevel === level.name}
-              onSelect={() => onSelectLevel(level.name)}
-            />
-          ))}
-          <AIInfoCard />
-        </div>
-      </div>
-
-      <div className="p-4 pt-6 mt-auto">
-        <button
-          onClick={onNext}
-          disabled={isDisabled}
-          className={`
-            w-full py-3 rounded-xl text-lg font-semibold transition-colors duration-200
-            ${
-              isDisabled
-                ? "bg-gray-400 text-gray-900 cursor-not-allowed"
-                : "bg-[#66BB6A] text-white hover:bg-[#4CAF50] shadow-lg"
-            }
-          `}
-        >
-          {isSubmitting ? "Création en cours..." : "Créer mon compte"}
-        </button>
-      </div>
-    </div>
-  );
-};
-
-// =================================================================
-// 3. Composant Principal (page.tsx)
-// =================================================================
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -266,7 +47,6 @@ export default function OnboardingPage() {
   const [availableNiches, setAvailableNiches] = useState<NicheItem[]>([]);
   const [isLoadingNiches, setIsLoadingNiches] = useState(true);
   const [nicheError, setNicheError] = useState<string | null>(null);
-
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -281,13 +61,13 @@ export default function OnboardingPage() {
         return;
       }
 
-      const items: NicheItem[] = catalog.map((item) => ({
-        id: String(item.id_sujet),
-        name: item.nom,
-        icon: getNicheIcon(item.nom),
-      }));
-
-      setAvailableNiches(items);
+      setAvailableNiches(
+        catalog.map((item) => ({
+          id: String(item.id_sujet),
+          name: item.nom,
+          description: item.description,
+        }))
+      );
       setIsLoadingNiches(false);
     };
 
@@ -295,98 +75,253 @@ export default function OnboardingPage() {
   }, []);
 
   const handleNicheSelection = (nicheId: string) => {
-    setSelectedNicheIds((prev) => {
-      if (prev.includes(nicheId)) return prev.filter((id) => id !== nicheId);
-      return [...prev, nicheId];
-    });
+    setSelectedNicheIds((prev) =>
+      prev.includes(nicheId)
+        ? prev.filter((id) => id !== nicheId)
+        : [...prev, nicheId]
+    );
   };
 
-  const handleLevelSelection = (level: Level) => {
-    setSelectedLevel(level);
-  };
+  const handleSubmit = async () => {
+    if (!selectedLevel || selectedNicheIds.length === 0) return;
+    setIsSubmitting(true);
 
-  const handleNextStep = async () => {
-    if (step < TOTAL_STEPS) {
-      setStep(step + 1);
-    } else {
-      setIsSubmitting(true);
+    try {
+      const {
+        data: { session },
+        error: authError,
+      } = await supabase.auth.getSession();
 
-      try {
-        // 1. Get current session
-        const {
-          data: { session },
-          error: authError,
-        } = await supabase.auth.getSession();
-
-        if (authError || !session) {
-          alert(
-            "Erreur : Utilisateur non connecté. Veuillez vous reconnecter."
-          );
-          router.push("/login");
-          return;
-        }
-
-        // 2. Prepare inserts for 'profil' table
-        // We need one entry per selected subject
-        if (selectedNicheIds.length === 0) {
-          alert("Veuillez sélectionner au moins un sujet.");
-          setIsSubmitting(false);
-          return;
-        }
-
-        const ids = filterMvpSubjectIds(selectedNicheIds);
-        const res = await fetch("/api/profile/preferences", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            subjectIds: ids,
-            grade: selectedLevel,
-          }),
-        });
-        const payload = await res.json();
-        if (!res.ok) {
-          alert(payload.error ?? "Erreur lors de la sauvegarde du profil.");
-        } else {
-          router.push("/");
-        }
-      } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : String(err);
-        alert(`Erreur inattendue : ${message}`);
-      } finally {
-        setIsSubmitting(false);
+      if (authError || !session) {
+        alert("Erreur : Utilisateur non connecté. Veuillez vous reconnecter.");
+        router.push("/login");
+        return;
       }
+
+      const ids = filterMvpSubjectIds(selectedNicheIds);
+      const res = await fetch("/api/profile/preferences", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          subjectIds: ids,
+          grade: selectedLevel,
+        }),
+      });
+      const payload = await res.json();
+      if (!res.ok) {
+        alert(payload.error ?? "Erreur lors de la sauvegarde du profil.");
+      } else {
+        router.push("/");
+      }
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      alert(`Erreur inattendue : ${message}`);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#004d40] text-white flex flex-col items-center relative">
+    <div className="min-h-screen flex flex-col">
       <Header />
 
-      <div className="absolute inset-0 border-4 border-dashed border-[#003333] pointer-events-none"></div>
-
-      <div className="w-full max-w-sm md:max-w-xl flex flex-col z-10 flex-grow pt-4 pb-8 mt-20">
-        <div className="flex-grow flex flex-col">
-          {step === 1 && (
-            <NicheSelector
-              selectedNiches={selectedNicheIds}
-              onSelectNiche={handleNicheSelection}
-              onNext={handleNextStep}
-              nicheData={availableNiches}
-              isLoading={isLoadingNiches}
-              error={nicheError}
+      <main
+        className="wrap"
+        style={{
+          paddingTop: 48,
+          paddingBottom: 72,
+          display: "flex",
+          justifyContent: "center",
+        }}
+      >
+        <div
+          className="modal"
+          style={{
+            maxHeight: "none",
+            transform: "none",
+            border: "1px solid var(--line)",
+          }}
+        >
+          <div className="mod-h">
+            <Image
+              src="/images/Logo 1.svg"
+              alt="Niche"
+              width={90}
+              height={30}
+              className="h-7 w-auto"
             />
-          )}
+            <div className="prog" aria-hidden="true">
+              <i style={{ width: `${(step / 2) * 100}%` }} />
+            </div>
+            <span className="muted" style={{ fontSize: 13 }}>
+              Étape {step}/2
+            </span>
+          </div>
 
-          {step === 2 && (
-            <LevelSelector
-              selectedLevel={selectedLevel}
-              onSelectLevel={handleLevelSelection}
-              onNext={handleNextStep}
-              isSubmitting={isSubmitting}
-            />
-          )}
+          <div className="mod-b">
+            {step === 1 && (
+              <>
+                <div className="kicker">Configuration</div>
+                <h1 style={{ fontSize: 28, marginTop: 6 }}>
+                  Quelles niches voulez-vous suivre ?
+                </h1>
+                <p className="lead" style={{ marginTop: 8 }}>
+                  Choisissez les domaines qui vous intéressent. Vous pourrez en
+                  changer à tout moment.
+                </p>
+
+                {isLoadingNiches && (
+                  <div
+                    className="empty"
+                    style={{ marginTop: 22 }}
+                    role="status"
+                    aria-live="polite"
+                  >
+                    Chargement des niches...
+                  </div>
+                )}
+                {nicheError && (
+                  <div
+                    className="empty"
+                    style={{ marginTop: 22, color: "#b91c1c" }}
+                    role="alert"
+                  >
+                    Erreur de chargement : {nicheError}
+                  </div>
+                )}
+
+                {!isLoadingNiches && !nicheError && (
+                  <div className="pick-grid">
+                    {availableNiches.map((niche) => {
+                      const d = getDomainStyle(niche.name);
+                      const isSelected = selectedNicheIds.includes(niche.id);
+                      return (
+                        <button
+                          key={niche.id}
+                          type="button"
+                          className="pick"
+                          aria-pressed={isSelected}
+                          onClick={() => handleNicheSelection(niche.id)}
+                        >
+                          <span
+                            className="dom-ic"
+                            style={{
+                              background: d.soft,
+                              width: 38,
+                              height: 38,
+                            }}
+                          >
+                            <i style={{ background: d.color }} />
+                          </span>
+                          <span style={{ fontWeight: 600, color: "var(--dark)" }}>
+                            {niche.name}
+                          </span>
+                          <span className="ck">
+                            <CheckSvg />
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
+            )}
+
+            {step === 2 && (
+              <>
+                <div className="kicker">Personnalisation</div>
+                <h1 style={{ fontSize: 28, marginTop: 6 }}>
+                  Quel est votre niveau de lecture ?
+                </h1>
+                <p className="lead" style={{ marginTop: 8 }}>
+                  Notre IA adapte le vocabulaire et la profondeur d’analyse de
+                  vos veilles selon ce choix.
+                </p>
+
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 10,
+                    marginTop: 22,
+                  }}
+                >
+                  {LEVEL_DATA.map((lv) => (
+                    <button
+                      key={lv.name}
+                      type="button"
+                      className="opt"
+                      aria-pressed={selectedLevel === lv.name}
+                      onClick={() => setSelectedLevel(lv.name)}
+                    >
+                      <b>
+                        {lv.label} ({lv.name})
+                      </b>
+                      <span>{lv.description}</span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+
+          <div className="mod-f">
+            {step === 1 ? (
+              <>
+                <span
+                  className="muted"
+                  style={{ alignSelf: "center", fontSize: 14 }}
+                >
+                  {selectedNicheIds.length} niche
+                  {selectedNicheIds.length > 1 ? "s" : ""} sélectionnée
+                  {selectedNicheIds.length > 1 ? "s" : ""}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-dark"
+                  disabled={
+                    selectedNicheIds.length === 0 ||
+                    isLoadingNiches ||
+                    Boolean(nicheError)
+                  }
+                  style={
+                    selectedNicheIds.length === 0
+                      ? { opacity: 0.5, cursor: "not-allowed" }
+                      : undefined
+                  }
+                  onClick={() => setStep(2)}
+                >
+                  Continuer <ArrowRightSvg />
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  onClick={() => setStep(1)}
+                >
+                  Retour
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-dark"
+                  disabled={!selectedLevel || isSubmitting}
+                  style={
+                    !selectedLevel || isSubmitting
+                      ? { opacity: 0.5, cursor: "not-allowed" }
+                      : undefined
+                  }
+                  onClick={handleSubmit}
+                >
+                  {isSubmitting ? "Enregistrement..." : "Créer mon espace"}
+                  <SparkSvg />
+                </button>
+              </>
+            )}
+          </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

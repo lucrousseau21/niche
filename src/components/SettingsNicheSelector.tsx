@@ -1,52 +1,21 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { HiCheck } from "react-icons/hi";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
-import { getNicheIcon } from "@/utils/nicheIcons";
 import { filterMvpSubjectIds } from "@/lib/mvp-subjects";
 import { fetchMvpSubjectsCatalog } from "@/lib/profil-preferences";
+import { getDomainStyle } from "@/lib/niche-data";
+import { CheckSvg } from "@/components/DomainCover";
 
 interface NicheItem {
   id: number;
   name: string;
-  icon: React.ReactNode;
 }
 
 function isNicheSelected(selectedIds: number[], nicheId: number): boolean {
   return selectedIds.some((id) => Number(id) === Number(nicheId));
 }
-
-const NicheCard: React.FC<{
-  niche: string;
-  icon: React.ReactNode;
-  isSelected: boolean;
-  onSelect: () => void;
-}> = ({ niche, icon, isSelected, onSelect }) => (
-  <button
-    type="button"
-    onClick={onSelect}
-    aria-pressed={isSelected}
-    className={`
-      relative p-4 rounded-xl flex flex-col items-center justify-center space-y-2 text-center 
-      transition-all duration-200 w-full min-h-[100px] border
-      ${
-        isSelected
-          ? "bg-[#E0F2F1] border-[#66BB6A] text-[#004d40] shadow-md ring-1 ring-[#66BB6A]"
-          : "bg-white border-gray-200 text-gray-700 hover:border-gray-400 hover:bg-gray-50"
-      }
-    `}
-  >
-    <div className="mb-1">{icon}</div>
-    <span className="text-sm font-semibold leading-snug">{niche}</span>
-    {isSelected && (
-      <div className="absolute top-2 right-2 bg-[#66BB6A] rounded-full p-0.5 text-white">
-        <HiCheck className="w-3 h-3" />
-      </div>
-    )}
-  </button>
-);
 
 export default function SettingsNicheSelector() {
   const router = useRouter();
@@ -78,7 +47,6 @@ export default function SettingsNicheSelector() {
           catalog.map((s) => ({
             id: s.id_sujet,
             name: s.nom,
-            icon: getNicheIcon(s.nom),
           }))
         );
 
@@ -89,9 +57,7 @@ export default function SettingsNicheSelector() {
           const payload = await res.json();
           if (!cancelled) {
             if (res.ok) {
-              setSelectedIds(
-                filterMvpSubjectIds(payload.subjectIds ?? [])
-              );
+              setSelectedIds(filterMvpSubjectIds(payload.subjectIds ?? []));
             } else {
               setSelectedIds([]);
             }
@@ -153,9 +119,7 @@ export default function SettingsNicheSelector() {
         throw new Error(payload.error ?? "Échec de la sauvegarde");
       }
 
-      const savedIds = filterMvpSubjectIds(
-        payload.subjectIds ?? idsToSave
-      );
+      const savedIds = filterMvpSubjectIds(payload.subjectIds ?? idsToSave);
       setSelectedIds(savedIds);
       setMessage({
         type: "success",
@@ -179,26 +143,28 @@ export default function SettingsNicheSelector() {
 
   if (isLoading) {
     return (
-      <div className="p-8 text-center text-gray-500">
-        Chargement de vos niches...
+      <div className="panel" style={{ padding: 32, textAlign: "center" }}>
+        <span className="muted">Chargement de vos niches...</span>
       </div>
     );
   }
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-      <div className="p-6 sm:p-8">
-        <div className="mb-6">
-          <h2 className="text-xl font-bold text-[#1A3D3B]">Vos Niches</h2>
-          <p className="text-gray-500 text-sm mt-1">
+    <div className="panel" style={{ marginTop: 0 }}>
+      <div className="panel-h">
+        <div>
+          <h2>Vos Niches</h2>
+          <p className="muted" style={{ fontSize: 13, margin: "4px 0 0" }}>
             Sélectionnez les domaines qui vous intéressent pour personnaliser
             votre veille.
           </p>
         </div>
+      </div>
 
+      <div style={{ padding: 20 }}>
         {message && (
           <div
-            className={`mb-4 p-3 rounded-lg text-sm ${
+            className={`mb-4 p-3 rounded-xl text-sm font-medium ${
               message.type === "success"
                 ? "bg-green-50 text-green-700"
                 : "bg-red-50 text-red-700"
@@ -210,20 +176,48 @@ export default function SettingsNicheSelector() {
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-          {availableNiches.map((niche) => (
-            <NicheCard
-              key={niche.id}
-              niche={niche.name}
-              icon={niche.icon}
-              isSelected={isNicheSelected(selectedIds, niche.id)}
-              onSelect={() => handleToggle(niche.id)}
-            />
-          ))}
+        <div className="pick-grid" style={{ marginTop: 0 }}>
+          {availableNiches.map((niche) => {
+            const d = getDomainStyle(niche.name);
+            const selected = isNicheSelected(selectedIds, niche.id);
+            return (
+              <button
+                key={niche.id}
+                type="button"
+                className="pick"
+                aria-pressed={selected}
+                onClick={() => handleToggle(niche.id)}
+              >
+                <span
+                  className="dom-ic"
+                  style={{ background: d.soft, width: 38, height: 38 }}
+                >
+                  <i style={{ background: d.color }} />
+                </span>
+                <span style={{ fontWeight: 600, color: "var(--dark)" }}>
+                  {niche.name}
+                </span>
+                <span className="ck">
+                  <CheckSvg />
+                </span>
+              </button>
+            );
+          })}
         </div>
 
-        <div className="flex items-center justify-between mt-6 pt-6 border-t border-gray-100">
-          <span className="text-sm text-gray-500 font-medium">
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            marginTop: 22,
+            paddingTop: 18,
+            borderTop: "1px solid var(--line)",
+            gap: 12,
+            flexWrap: "wrap",
+          }}
+        >
+          <span className="muted" style={{ fontSize: 14 }}>
             {selectedCount} niche{selectedCount > 1 ? "s" : ""} sélectionnée
             {selectedCount > 1 ? "s" : ""}
           </span>
@@ -231,14 +225,10 @@ export default function SettingsNicheSelector() {
             type="button"
             onClick={handleSave}
             disabled={isSaving}
-            className={`
-              px-6 py-2.5 rounded-xl font-semibold text-white transition-all
-              ${
-                isSaving
-                  ? "bg-gray-400 cursor-not-allowed"
-                  : "bg-[#66BB6A] hover:bg-[#5da860] shadow-sm hover:shadow active:scale-95"
-              }
-            `}
+            className="btn btn-dark btn-sm"
+            style={
+              isSaving ? { opacity: 0.6, cursor: "not-allowed" } : undefined
+            }
           >
             {isSaving ? "Sauvegarde..." : "Enregistrer"}
           </button>

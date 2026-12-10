@@ -1,588 +1,760 @@
 "use client";
 
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import Hero from "@/components/Hero";
-import FeatureCard from "@/components/FeatureCard";
-import NewsletterCard from "@/components/NewsletterCard";
+import NicheNewsCard from "@/components/NicheNewsCard";
+import Waveform from "@/components/Waveform";
+import {
+  DOMAINS,
+  FAQ_ITEMS,
+  FEATURES_LIST,
+  LV,
+  LVK,
+  NEWS,
+  NEWS_BY_ID,
+  TRENDS,
+  estimateNewsDuration,
+  formatDuration,
+  getDomainStyle,
+  getTrackSentences,
+  newsToTrack,
+  type LevelKey,
+} from "@/lib/niche-data";
+import { useNiche } from "@/components/NicheProvider";
+import {
+  ArrowRightSvg,
+  CheckSvg,
+  ClockSvg,
+  EqBars,
+  GridSvg,
+  HeadphonesSvg,
+  LevelBars,
+  PauseSvg,
+  PlaySvg,
+  SearchSvg,
+  SparkSvg,
+} from "@/components/DomainCover";
+
+function FeatureIcon({ kind }: { kind: (typeof FEATURES_LIST)[number]["icon"] }) {
+  switch (kind) {
+    case "spark":
+      return <SparkSvg size={18} />;
+    case "head":
+      return <HeadphonesSvg size={18} />;
+    case "grid":
+      return <GridSvg size={18} />;
+    case "search":
+      return <SearchSvg size={18} />;
+    case "clock":
+      return <ClockSvg size={18} />;
+    case "check":
+      return <CheckSvg color="currentColor" />;
+  }
+}
 
 export default function LandingPage() {
-  // 1. Données statiques pour l'exemple de la Landing Page
-  const demoNewsletter = {
-    category: "Intelligence Artificielle",
-    date: "14 Octobre 2024",
-    title: "L'IA générative transforme le secteur médical",
-    bullets: [
-      "Google DeepMind dévoile AlphaFold 3 pour la modélisation moléculaire.",
-      "L'UE vote une nouvelle régulation sur l'usage de l'IA dans la santé.",
-      "Nvidia lance une puce dédiée au calcul génomique ultra-rapide.",
-    ],
+  const {
+    prefs,
+    player,
+    playItem,
+    playQueue,
+    levelForTrack,
+    openOnboarding,
+    getTrackRatio,
+  } = useNiche();
+
+  const [domainFilter, setDomainFilter] = useState<string>("Tous");
+  const [feedLv, setFeedLv] = useState<"auto" | LevelKey>("auto");
+  const [hoursPerWeek, setHoursPerWeek] = useState<number>(3);
+
+  const heroItem = NEWS_BY_ID.n2;
+  const heroTrack = useMemo(() => newsToTrack(heroItem), [heroItem]);
+
+  const chipNames = useMemo(() => {
+    const base = ["Tous"];
+    if (prefs.onboarded && prefs.niches.length) base.push("Mes niches");
+    return [...base, ...DOMAINS.map((d) => d.name)];
+  }, [prefs.niches.length, prefs.onboarded]);
+
+  const feedItems = useMemo(() => {
+    return NEWS.filter((n) => {
+      if (domainFilter === "Tous") return true;
+      if (domainFilter === "Mes niches") return prefs.niches.includes(n.domain);
+      return n.domain === domainFilter;
+    });
+  }, [domainFilter, prefs.niches]);
+
+  const feedIds = useMemo(() => feedItems.map((n) => n.id), [feedItems]);
+
+  const resolveFeedLevel = (id: string): LevelKey => {
+    if (feedLv !== "auto") return feedLv;
+    return levelForTrack(id);
   };
 
-  // Features data
-  const features = [
+  const feedTotalDuration = useMemo(() => {
+    return feedItems.reduce((acc, item) => {
+      const lv = feedLv !== "auto" ? feedLv : levelForTrack(item.id);
+      return acc + estimateNewsDuration(item, lv);
+    }, 0);
+  }, [feedItems, feedLv, levelForTrack]);
+
+  const playlistIds = ["n2", "n1", "n4", "n6", "n8"];
+
+  const gainHours = Math.max(0, (hoursPerWeek - 5 / 60) * 47);
+  const gainDays = String(Math.round((gainHours / 7) * 10) / 10).replace(".", ",");
+
+  const plans = [
     {
-      title: "IA Personnalisée",
-      slug: "ia-personnalisee",
-      desc: "Notre IA adapte le contenu à votre niveau et vos préférences pour une expérience sur-mesure.",
-      icon: (
-        <svg
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-          <path d="M20 2h-4v4" />
-          <path d="M4 22h4v-4" />
-        </svg>
-      ),
+      name: "Découverte",
+      desc: "Pour tester Niche",
+      href: "/signup?plan=Découverte",
+      price: "0 €",
+      per: "/mois",
+      pop: false,
+      items: [
+        "1 newsletter / semaine",
+        "1 niche au choix",
+        "1 niveau de lecture",
+        "Avec publicités",
+      ],
+      cta: "Démarrer maintenant",
     },
     {
-      title: "Dashboard Intuitif",
-      slug: "dashboard-intuitif",
-      desc: "Suivez votre progression, organisez vos sujets favoris et accédez à votre historique.",
-      icon: (
-        <svg
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <rect x="3" y="3" width="7" height="7" />
-          <rect x="14" y="3" width="7" height="7" />
-          <rect x="14" y="14" width="7" height="7" />
-          <rect x="3" y="14" width="7" height="7" />
-        </svg>
-      ),
+      name: "Premium",
+      desc: "Accès illimité à toutes les fonctionnalités",
+      href: "/paiement?plan=Premium&price=5.90€",
+      price: "5,90 €",
+      per: "/mois",
+      pop: true,
+      items: [
+        "1 newsletter / jour",
+        "Niches illimitées",
+        "3 niveaux de lecture par niche",
+        "Version audio de chaque actu",
+        "Base de connaissances",
+        "Dashboard complet",
+      ],
+      cta: "Démarrer maintenant",
     },
     {
-      title: "Base de Connaissances",
-      slug: "base-de-connaissances",
-      desc: "Recherchez dans toutes vos newsletters passées avec notre moteur de recherche intelligent.",
-      icon: (
-        <svg
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <ellipse cx="12" cy="5" rx="9" ry="3" />
-          <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
-          <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
-        </svg>
-      ),
-    },
-    {
-      title: "Gain de Temps",
-      slug: "gain-de-temps",
-      desc: "5 minutes par semaine au lieu de plusieurs heures. Concentrez-vous sur l'essentiel.",
-      icon: (
-        <svg
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <circle cx="12" cy="12" r="10" />
-          <polyline points="12 6 12 12 16 14" />
-        </svg>
-      ),
-    },
-    {
-      title: "Notifications Smart",
-      slug: "notifications-smart",
-      desc: "Recevez uniquement les alertes importantes sur les sujets qui vous intéressent vraiment.",
-      icon: (
-        <svg
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-        </svg>
-      ),
-    },
-    {
-      title: "Sources Vérifiées",
-      slug: "sources-verifiees",
-      desc: "Contenu sourcé et vérifié par nos experts. Zéro fake news, que de l'information fiable.",
-      icon: (
-        <svg
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-        </svg>
-      ),
+      name: "Entreprise",
+      desc: "Pour les équipes et les intégrations",
+      href: "/contact#entreprise",
+      price: "Sur devis",
+      per: "",
+      pop: false,
+      items: [
+        "Support prioritaire",
+        "Intégrations API",
+        "Sécurité avancée",
+        "100 % personnalisable",
+        "Accompagnement onboarding",
+      ],
+      cta: "Contactez-nous",
     },
   ];
 
   return (
-    <>
-      {/* Cream Section: Hero */}
-      <div className="bg-[#FFFDF7]">
-        <main className="max-w-6xl mx-auto px-6 pb-12 lg:pb-24">
-          <Hero />
-        </main>
+    <main id="view-home">
+      <Hero />
+
+      {/* TICKER */}
+      <div className="ticker" aria-label="Tendances de la semaine">
+        <div className="ticker-in">
+          {TRENDS.concat(TRENDS).map((t, i) => (
+            <span
+              key={`${t}-${i}`}
+              aria-hidden={i >= TRENDS.length ? true : undefined}
+            >
+              <b>#</b>
+              {t}
+            </span>
+          ))}
+        </div>
       </div>
 
-      {/* White Section: Features */}
-      <section id="features" className="bg-white py-16 lg:py-24">
-        <div className="max-w-6xl mx-auto px-6">
-          <div className="mb-12 max-w-2xl mx-auto text-center flex flex-col items-center">
-            <div className="pill-white mb-6">
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="text-forest"
-              >
-                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-              </svg>
-              <span className="text-gray-600 font-medium">Fonctionnalités</span>
+      {/* TROIS NIVEAUX */}
+      <section id="niveaux" className="wrap sec">
+        <div className="center">
+          <div className="kicker">Une actu, trois lectures</div>
+          <h2 className="h2">Lisez à votre niveau. Progressez à votre rythme.</h2>
+          <p className="lead">
+            Chaque actualité existe en trois versions, réglables niche par niche.
+            Expert en SEO mais débutant en retail media ? Niche s&apos;adapte — et
+            vous fait monter d&apos;un cran quand vous êtes prêt.
+          </p>
+        </div>
+
+        <div className="compare">
+          {LVK.map((k) => {
+            const isPlaying =
+              player.id === "n2" && player.playing && player.lv === k;
+            const { sentences } = getTrackSentences(heroTrack, k);
+            const chapoSentenceIndices = sentences
+              .map((s, idx) => ({ s, idx }))
+              .filter((x) => x.s.bi === 1);
+            const isSynced = player.id === "n2" && player.lv === k;
+
+            return (
+              <div key={k} className={`cmp ${k} card-h`}>
+                <div className="cmp-h">
+                  <h3>{LV[k].label}</h3>
+                  <span className="lvbars" aria-hidden="true">
+                    <LevelBars
+                      rank={LV[k].rank}
+                      on={k === "e" ? "#4ade80" : "#16a34a"}
+                      off={k === "e" ? "rgba(255,255,255,.2)" : "#d6dcd9"}
+                      sizes={[8, 14, 20]}
+                    />
+                  </span>
+                </div>
+                <div className="who">{LV[k].who}</div>
+                <div className="txt">
+                  {chapoSentenceIndices.map(({ s, idx }) => {
+                    const isOn =
+                      isSynced &&
+                      idx === player.si &&
+                      (player.playing || player.frac > 0 || player.si > 0);
+                    const isPast = isSynced && idx < player.si;
+                    return (
+                      <React.Fragment key={idx}>
+                        <span
+                          className={`s${isOn ? " on" : isPast ? " past" : ""}`}
+                        >
+                          {s.x}
+                        </span>{" "}
+                      </React.Fragment>
+                    );
+                  })}
+                </div>
+                <ul>
+                  {LV[k].pts.map((pt) => (
+                    <li key={pt}>
+                      <CheckSvg color={k === "e" ? "#4ade80" : "#16a34a"} />
+                      {pt}
+                    </li>
+                  ))}
+                </ul>
+                <div className="act">
+                  <button
+                    type="button"
+                    className={`pill${isPlaying ? " on" : ""}`}
+                    onClick={() => playItem("n2", k)}
+                  >
+                    {isPlaying ? (
+                      <>
+                        <EqBars />
+                        En écoute
+                      </>
+                    ) : (
+                      <>
+                        <PlaySvg size={12} />
+                        Écouter ·{" "}
+                        {formatDuration(estimateNewsDuration(heroItem, k))}
+                      </>
+                    )}
+                  </button>
+                  <Link
+                    href={`/actus/${heroItem.slug}#lv=${k}`}
+                    style={{
+                      fontSize: 14,
+                      fontWeight: 600,
+                      color: "inherit",
+                    }}
+                  >
+                    Lire en {LV[k].label}
+                  </Link>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 8 NICHES */}
+      <section className="band">
+        <div
+          className="wrap"
+          style={{ paddingTop: 64, paddingBottom: 64 }}
+        >
+          <div className="sec-head">
+            <div>
+              <div className="kicker">8 niches du digital</div>
+              <h2 className="h2">Suivez ce qui compte pour votre métier</h2>
             </div>
-            <h2 className="title-font text-3xl md:text-4xl font-bold mb-4 text-forest">
-              Une veille intelligente et efficace
-            </h2>
-            <p className="body-font text-gray-500 text-lg">
-              Tout ce dont vous avez besoin pour rester à la pointe de votre
-              domaine.
+            <p className="lead" style={{ margin: 0, maxWidth: 420 }}>
+              Cliquez sur une niche pour voir ses actus de la semaine.
             </p>
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
-            {features.map((f, i) => (
-              <FeatureCard
-                key={i}
-                title={f.title}
-                desc={f.desc}
-                icon={f.icon}
-                slug={f.slug}
-              />
+          <div className="grid-dom">
+            {DOMAINS.map((d) => (
+              <Link
+                key={d.slug}
+                href={`/niches/${d.slug}`}
+                className="dom card-h"
+              >
+                <span className="dom-ic" style={{ background: d.soft }}>
+                  <i style={{ background: d.color }} />
+                </span>
+                <span>
+                  <b>{d.name}</b>
+                  <span>{d.desc}</span>
+                </span>
+                <span className="arrow">
+                  <ArrowRightSvg />
+                </span>
+              </Link>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Content continuing... (Preview) */}
-      <div className="bg-[#FFFDF7] py-16 lg:py-24 flex grow">
-        <div className="max-w-6xl mx-auto px-6">
-          <section id="preview" className="mb-24">
-            <div className="mb-12 flex flex-col items-center text-center max-w-2xl mx-auto">
-              <div className="pill-white mb-6">
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="text-gray-600"
-                >
-                  <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-                  <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-                </svg>
-                <span className="text-gray-600 font-medium">
-                  Aperçu de l&apos;application
-                </span>
+      {/* APERÇU DE LA VEILLE */}
+      <section id="veille" className="sand">
+        <div className="wrap sec">
+          <div className="sec-head">
+            <div>
+              <div className="kicker">
+                {prefs.onboarded
+                  ? "Votre veille personnalisée"
+                  : "Aperçu de la veille"}
               </div>
-              <h3 className="title-font text-3xl md:text-4xl font-bold mb-4 text-forest">
-                Découvrez vos newsletters
-              </h3>
-              <p className="body-font text-gray-500 text-lg leading-relaxed">
-                Voici à quoi ressemble votre veille hebdomadaire, personnalisée
-                selon vos niches.
-              </p>
+              <h2 className="h2">Cette semaine dans vos niches</h2>
+            </div>
+            <button
+              type="button"
+              className="btn btn-dark btn-sm"
+              onClick={() =>
+                playQueue(feedIds, `Lecture de ${feedIds.length} actus`)
+              }
+            >
+              <HeadphonesSvg />
+              Tout écouter · {formatDuration(feedTotalDuration)}
+            </button>
+          </div>
+
+          <div className="feed-bar">
+            <div className="chips" role="group" aria-label="Filtrer par niche">
+              {chipNames.map((c) => {
+                const d =
+                  c !== "Tous" && c !== "Mes niches"
+                    ? getDomainStyle(c)
+                    : null;
+                return (
+                  <button
+                    key={c}
+                    type="button"
+                    className="chip"
+                    aria-pressed={domainFilter === c}
+                    onClick={() => setDomainFilter(c)}
+                  >
+                    {d && (
+                      <span
+                        className="dot"
+                        style={{ background: d.color }}
+                      />
+                    )}
+                    {c}
+                  </button>
+                );
+              })}
             </div>
 
-            <div className="flex justify-center">
-              {/* 2. Affichage de la Newsletter avec les données statiques */}
-              <NewsletterCard
-                category={demoNewsletter.category}
-                date={demoNewsletter.date}
-                title={demoNewsletter.title}
-                bullets={demoNewsletter.bullets}
-                // Pas besoin d'ID ici car c'est juste visuel
-              />
-            </div>
-          </section>
+            <label className="sr" htmlFor="lvSelect">
+              Niveau d&apos;affichage
+            </label>
+            <select
+              className="select"
+              id="lvSelect"
+              style={{ marginLeft: "auto" }}
+              value={feedLv}
+              onChange={(e) => setFeedLv(e.target.value as "auto" | LevelKey)}
+            >
+              <option value="auto">Mes niveaux</option>
+              <option value="d">Tout en Découverte</option>
+              <option value="p">Tout en Pratique</option>
+              <option value="e">Tout en Expert</option>
+            </select>
+          </div>
+
+          <div className="grid-feed">
+            {feedItems.length > 0 ? (
+              feedItems.map((item) => (
+                <NicheNewsCard
+                  key={item.id}
+                  item={item}
+                  levelOverride={resolveFeedLevel(item.id)}
+                  queue={feedIds}
+                />
+              ))
+            ) : (
+              <div className="empty">
+                Aucune actu cette semaine pour ce filtre.
+              </div>
+            )}
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "center",
+              gap: 12,
+              flexWrap: "wrap",
+              marginTop: 32,
+            }}
+          >
+            <Link className="btn btn-ghost" href="/actus">
+              Toutes les actus
+            </Link>
+            <Link className="btn btn-ghost" href="/app">
+              Ouvrir ma bibliothèque
+            </Link>
+          </div>
         </div>
-      </div>
+      </section>
 
-      {/* Pricing Section (White) */}
-      <section id="pricing" className="bg-white py-16 lg:py-24 text-center">
-        <div className="max-w-6xl mx-auto px-6">
-          <div className="mb-12 max-w-2xl mx-auto">
-            <div className="pill-white mb-6 bg-orange-50/50 border-orange-100/50">
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="text-[#1A3D3B]"
-              >
-                <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
-              </svg>
-              <span className="font-semibold text-[#1A3D3B]">Tarifs</span>
+      {/* VERSION AUDIO */}
+      <section id="audio" className="audio">
+        <div className="wrap sec audio-in">
+          <div style={{ flex: "1 1 340px", minWidth: 0 }}>
+            <div className="kicker" style={{ color: "var(--green)" }}>
+              Version audio
             </div>
-            <h2 className="title-font text-3xl md:text-4xl font-bold mb-4 text-[#1A3D3B]">
-              Choisissez votre formule
+            <h2 className="h2">Votre veille dans les oreilles.</h2>
+            <p className="lead" style={{ color: "#cfdcd8" }}>
+              Chaque actu est lue par une voix de synthèse, à votre niveau. Dans
+              les transports, en sport ou entre deux réunions.
+            </p>
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: 12,
+                marginTop: 28,
+              }}
+            >
+              <div className="fmt">
+                <b>2 min</b>
+                <div>
+                  <strong>Le Flash</strong>
+                  <span>Chaque matin, les titres de vos niches</span>
+                </div>
+              </div>
+              <div className="fmt">
+                <b>5 min</b>
+                <div>
+                  <strong>Le Récap</strong>
+                  <span>Chaque semaine, l&apos;essentiel à votre niveau</span>
+                </div>
+              </div>
+              <div className="fmt">
+                <b>15 min</b>
+                <div>
+                  <strong>Le Deep dive</strong>
+                  <span>À la demande, un sujet décrypté en profondeur</span>
+                </div>
+              </div>
+            </div>
+            <ul className="feat-list">
+              <li>
+                <CheckSvg color="#4ade80" />
+                Transcription synchronisée, phrase par phrase
+              </li>
+              <li>
+                <CheckSvg color="#4ade80" />
+                Changement de niveau en pleine écoute
+              </li>
+              <li>
+                <CheckSvg color="#4ade80" />
+                File d&apos;attente, vitesse ×0,75 à ×2
+              </li>
+            </ul>
+          </div>
+
+          <div className="lib">
+            <div className="lib-head">
+              <h3>Bibliothèque audio</h3>
+              <span style={{ fontSize: 13, color: "var(--muted)" }}>
+                Survolez puis cliquez l&apos;onde pour avancer
+              </span>
+            </div>
+            <div>
+              {playlistIds.map((id) => {
+                const n = NEWS_BY_ID[id];
+                const d = getDomainStyle(n.domain);
+                const lv = resolveFeedLevel(id);
+                const isPlaying = player.id === id && player.playing;
+                const dur = estimateNewsDuration(n, lv);
+                const isCur = player.id === id;
+                const ratio = isCur ? getTrackRatio() : 0;
+
+                return (
+                  <div key={id} className="row">
+                    <button
+                      type="button"
+                      className={`play${isPlaying ? " on" : ""}`}
+                      aria-label={`${isPlaying ? "Pause" : "Écouter"} : ${n.title}`}
+                      onClick={() => playItem(id, lv, playlistIds)}
+                    >
+                      {isPlaying ? (
+                        <PauseSvg size={16} />
+                      ) : (
+                        <PlaySvg size={16} />
+                      )}
+                    </button>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          gap: 10,
+                        }}
+                      >
+                        <div style={{ minWidth: 0 }}>
+                          <div className="meta">
+                            {n.domain} · {LV[lv].label}
+                          </div>
+                          <div className="ttl">{n.title}</div>
+                        </div>
+                        <span className="time">
+                          {isCur ? `${formatDuration(ratio * dur)} / ` : ""}
+                          {formatDuration(dur)}
+                        </span>
+                      </div>
+                      <Waveform
+                        trackId={id}
+                        count={56}
+                        color={d.color}
+                        rest="#dce5e1"
+                        queue={playlistIds}
+                        levelOverride={lv}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* CALCULATEUR */}
+      <section className="wrap sec" style={{ paddingBottom: 40 }}>
+        <div className="calc">
+          <div className="calc-l">
+            <div className="kicker">Calculez votre gain</div>
+            <h2
+              className="h2"
+              style={{ fontSize: "clamp(26px,3vw,36px)" }}
+            >
+              Combien de temps passez-vous à faire votre veille ?
             </h2>
-            <p className="body-font text-gray-500 text-lg">
+            <label
+              htmlFor="hours"
+              style={{
+                display: "block",
+                marginTop: 20,
+                fontWeight: 600,
+                color: "var(--dark)",
+              }}
+            >
+              Aujourd&apos;hui :{" "}
+              <span>{String(hoursPerWeek).replace(".", ",")} h</span> par semaine
+            </label>
+            <input
+              className="range"
+              type="range"
+              id="hours"
+              min={1}
+              max={10}
+              step={0.5}
+              value={hoursPerWeek}
+              onChange={(e) => setHoursPerWeek(parseFloat(e.target.value))}
+            />
+            <p
+              style={{
+                fontSize: 13,
+                color: "var(--muted)",
+                margin: "8px 0 0",
+              }}
+            >
+              Calcul : (temps actuel − 5 min Niche) × 47 semaines travaillées.
+              Une journée = 7 h.
+            </p>
+          </div>
+          <div className="calc-r">
+            <div className="big dk">
+              <b>{Math.round(gainHours)} h</b>
+              <span>gagnées par an</span>
+            </div>
+            <div className="big">
+              <b>{gainDays}</b>
+              <span>journées de travail</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* COMMENT ÇA MARCHE */}
+      <section
+        className="wrap"
+        style={{ paddingTop: 48, paddingBottom: 40 }}
+      >
+        <div className="center">
+          <div className="kicker">Comment ça marche</div>
+          <h2 className="h2">Prêt en 30 secondes</h2>
+        </div>
+        <div className="grid-3">
+          <div className="step">
+            <div className="n">1</div>
+            <h3>Choisissez vos niches</h3>
+            <p>
+              SEO, Social Ads, Data, IA… sélectionnez les domaines qui comptent
+              pour votre métier.
+            </p>
+          </div>
+          <div className="step">
+            <div className="n">2</div>
+            <h3>Réglez votre niveau</h3>
+            <p>
+              Découverte, Pratique ou Expert, pour chaque niche. Modifiable à
+              tout moment.
+            </p>
+          </div>
+          <div className="step">
+            <div className="n">3</div>
+            <h3>Lisez ou écoutez</h3>
+            <p>
+              Par email, sur votre espace ou en audio. 5 minutes suffisent.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* FONCTIONNALITÉS */}
+      <section
+        id="features"
+        className="wrap"
+        style={{ paddingTop: 48, paddingBottom: 88 }}
+      >
+        <div className="center">
+          <div className="kicker">Fonctionnalités</div>
+          <h2 className="h2">Une veille intelligente et efficace</h2>
+        </div>
+        <div className="feats">
+          {FEATURES_LIST.map((f) => (
+            <Link
+              key={f.slug}
+              href={`/blog/${f.slug}`}
+              className="feat"
+              style={{ textDecoration: "none", display: "block" }}
+            >
+              <div className="feat-ic">
+                <FeatureIcon kind={f.icon} />
+              </div>
+              <h3>{f.title}</h3>
+              <p>{f.desc}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* TARIFS */}
+      <section id="tarifs" className="band">
+        <div className="wrap sec">
+          <div className="center">
+            <div className="kicker">Tarifs</div>
+            <h2 className="h2">Choisissez votre formule</h2>
+            <p className="lead">
               Transparence totale. Pas de frais cachés. Annulation en un clic.
             </p>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto items-start">
-            {/* Free Plan */}
-            <div className="bg-white rounded-2xl p-8 border border-gray-100 shadow-xl shadow-gray-200/40 hover:border-gray-200 transition-all text-left relative h-full flex flex-col">
-              <div className="mb-6">
-                <h3 className="title-font text-2xl font-bold text-[#1A3D3B] mb-2">
-                  Découverte
-                </h3>
-                <p className="text-sm text-gray-500">
-                  Avec toutes ses fonctionnalités accessibles
-                </p>
-              </div>
-
-              <div className="mb-6 flex items-baseline gap-1">
-                <span className="text-5xl font-bold text-[#1A3D3B] tracking-tight">
-                  0€
-                </span>
-                <span className="text-gray-400 font-medium">/mois</span>
-              </div>
-
-              <ul className="space-y-4 mb-8 flex-1">
-                {[
-                  "1 newsletter / semaine",
-                  "Niches illimitées",
-                  "Niche au choix",
-                  "Avec publicités",
-                ].map((item, i) => (
-                  <li
-                    key={i}
-                    className="flex gap-3 text-sm text-gray-600 font-medium"
-                  >
-                    {item === "Avec publicités" ? (
-                      <svg
-                        className="w-5 h-5 text-gray-400 shrink-0"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth="2.5"
-                      >
-                        <circle cx="12" cy="12" r="9" />
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M12 8h.01M12 12v4"
-                        />
-                      </svg>
-                    ) : (
-                      <svg
-                        className="w-5 h-5 text-green-400 shrink-0"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth="2.5"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M5 13l4 4L19 7"
-                        />
-                      </svg>
-                    )}
-                    {item}
-                  </li>
-                ))}
-              </ul>
-
-              <Link
-                href={`/paiement?plan=${encodeURIComponent("Découverte")}&price=${encodeURIComponent("0€")}`}
-                className="w-full py-3.5 px-6 rounded-xl bg-gray-100 hover:bg-gray-200 text-[#1A3D3B] font-bold transition-colors inline-flex justify-center"
+          <div className="plans">
+            {plans.map((p) => (
+              <div
+                key={p.name}
+                className={`plan${p.pop ? " pop" : ""}`}
               >
-                Démarrer maintenant
-              </Link>
-            </div>
-
-            {/* Pro Plan */}
-            <div className="bg-[#1A3D3B] rounded-2xl p-8 shadow-2xl shadow-green-900/20 text-left relative transform md:-translate-y-4 h-full flex flex-col border border-[#1A3D3B]">
-              <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-[#4ADE80] text-[#1A3D3B] text-xs font-bold px-4 py-1.5 rounded-full shadow-lg">
-                Le plus populaire
+                {p.pop && (
+                  <span className="pop-tag">Le plus populaire</span>
+                )}
+                <div>
+                  <h3>{p.name}</h3>
+                  <div className="desc">{p.desc}</div>
+                </div>
+                <div className="price">
+                  <b>{p.price}</b>
+                  {p.per && <span>{p.per}</span>}
+                </div>
+                <ul>
+                  {p.items.map((it) => (
+                    <li key={it}>
+                      <CheckSvg color={p.pop ? "#4ade80" : "#16a34a"} />
+                      {it}
+                    </li>
+                  ))}
+                </ul>
+                <Link className="btn" href={p.href}>
+                  {p.cta}
+                </Link>
               </div>
-
-              <div className="mb-6">
-                <h3 className="title-font text-2xl font-bold text-white mb-2">
-                  Premium
-                </h3>
-                <p className="text-sm text-green-100/80">
-                  Avoir un accès illimité à nos fonctionnalités
-                </p>
-              </div>
-
-              <div className="mb-6 flex items-baseline gap-1">
-                <span className="text-5xl font-bold text-white tracking-tight">
-                  5.90€
-                </span>
-                <span className="text-green-200/80 font-medium">/mois</span>
-              </div>
-
-              <ul className="space-y-4 mb-8 flex-1">
-                {[
-                  "Une newsletter / jour",
-                  "Niches illimitées",
-                  "IA personnalisée",
-                  "Accès base de données",
-                  "Dashboard complet",
-                  "Podcast (à venir)",
-                ].map((item, i) => (
-                  <li
-                    key={i}
-                    className="flex gap-3 text-sm text-white font-medium"
-                  >
-                    <svg
-                      className="w-5 h-5 text-[#4ADE80] shrink-0"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                      strokeWidth="2.5"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M5 13l4 4L19 7"
-                      />
-                    </svg>
-                    {item}
-                  </li>
-                ))}
-              </ul>
-
-              <Link
-                href={`/paiement?plan=${encodeURIComponent("Premium")}&price=${encodeURIComponent("5.90€")}`}
-                className="w-full py-3.5 px-6 rounded-xl bg-[#4ADE80] hover:bg-[#4ADE80]/90 text-[#1A3D3B] font-bold transition-colors shadow-lg shadow-green-500/20 inline-flex justify-center"
-              >
-                Démarrer maintenant
-              </Link>
-            </div>
-
-            {/* Enterprise Plan */}
-            <div className="bg-white rounded-2xl p-8 border border-gray-100 shadow-xl shadow-gray-200/40 hover:border-gray-200 transition-all text-left relative h-full flex flex-col">
-              <div className="mb-6">
-                <h3 className="title-font text-2xl font-bold text-[#1A3D3B] mb-2">
-                  Entreprise
-                </h3>
-                <p className="text-sm text-gray-500">
-                  Solution sur mesure pour les équipes et les intégrations.
-                </p>
-              </div>
-
-              <div className="mb-6 flex items-baseline gap-1">
-                <span className="text-5xl font-bold text-[#1A3D3B] tracking-tight">
-                  Sur devis
-                </span>
-              </div>
-
-              <ul className="space-y-4 mb-8 flex-1">
-                {[
-                  "Support prioritaire",
-                  "Intégrations API",
-                  "Sécurité avancée",
-                  "100% personnalisable", 
-                  "Accompagnement onboarding",
-                ].map((item, i) => (
-                  <li
-                    key={i}
-                    className="flex gap-3 text-sm text-gray-600 font-medium"
-                  >
-                    <svg
-                      className="w-5 h-5 text-[#4ADE80] shrink-0"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                      strokeWidth="2.5"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M5 13l4 4L19 7"
-                      />
-                    </svg>
-                    {item}
-                  </li>
-                ))}
-              </ul>
-
-              <Link
-                href="mailto:niche.edito@gmail.com"
-                className="w-full py-3.5 px-6 rounded-xl bg-[#1A3D3B] hover:bg-[#162e2d] text-white font-bold transition-colors shadow-lg shadow-black/10 inline-flex justify-center"
-              >
-                Contactez-nous
-              </Link>
-            </div>
+            ))}
           </div>
 
-          <div className="mt-12 text-sm text-gray-500 space-y-1">
-            <p>Toutes les formules incluent :</p>
-            <div className="flex flex-col sm:flex-row gap-x-6 gap-y-2 justify-center items-center">
-              <span className="flex items-center gap-1.5">
-                <svg
-                  className="w-4 h-4 text-[#1A3D3B]"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                >
-                  <path
-                    d="M20 6L9 17l-5-5"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>{" "}
-                Annulation en 1 clic
-              </span>
-              <span className="flex items-center gap-1.5">
-                <svg
-                  className="w-4 h-4 text-[#1A3D3B]"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                >
-                  <path
-                    d="M20 6L9 17l-5-5"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>{" "}
-                Garantie satisfait ou remboursé 30 jours
-              </span>
-              <span className="flex items-center gap-1.5">
-                <svg
-                  className="w-4 h-4 text-[#1A3D3B]"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                >
-                  <path
-                    d="M20 6L9 17l-5-5"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>{" "}
-                Support réactif
-              </span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* CTA Section (Full Width Dark Green) */}
-      <section id="cta" className="bg-[#1A3D3B] py-24 relative overflow-hidden">
-        {/* Radial gradient effect */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full bg-[radial-gradient(circle_at_top,var(--tw-gradient-stops))] from-white/5 via-transparent to-transparent pointer-events-none"></div>
-
-        <div className="max-w-4xl mx-auto px-6 relative z-10 text-center">
-          <h2 className="title-font text-4xl md:text-5xl lg:text-6xl font-bold text-white mb-6 tracking-tight">
-            Rejoignez 10 000+ <br /> professionnels
-          </h2>
-
-          <p className="body-font text-lg md:text-xl text-green-100/90 mb-10 max-w-xl mx-auto leading-relaxed">
-            Arrêtez de perdre du temps à chercher. Veillez efficacement avec
-            Niche.
+          <p
+            style={{
+              textAlign: "center",
+              fontSize: 14,
+              color: "var(--muted)",
+              margin: "28px 0 0",
+            }}
+          >
+            Toutes les formules incluent : annulation en 1 clic · garantie
+            satisfait ou remboursé 30 jours · support réactif
           </p>
-
-          <div className="flex flex-col items-center gap-4 mb-16">
-            <Link
-              href="/signup"
-              className="w-full sm:w-auto bg-[#4ADE80] hover:bg-[#4ADE80]/90 text-[#1A3D3B] text-lg font-bold py-4 px-10 rounded-2xl transition-all transform hover:-translate-y-1 shadow-lg shadow-green-500/20 flex items-center justify-center gap-2"
-            >
-              Démarrer gratuitement
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-              </svg>
-            </Link>
-            <span className="text-sm text-green-200/60">
-              Aucune carte bancaire requise
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 pt-10 border-t border-white/10 max-w-3xl mx-auto">
-            <div>
-              <div className="text-4xl md:text-5xl font-bold text-white mb-2">
-                10 000+
-              </div>
-              <div className="text-green-200/80 font-medium">
-                Utilisateurs actifs
-              </div>
-            </div>
-            <div>
-              <div className="text-4xl md:text-5xl font-bold text-white mb-2">
-                50+
-              </div>
-              <div className="text-green-200/80 font-medium">
-                Niches disponibles
-              </div>
-            </div>
-            <div>
-              <div className="text-4xl md:text-5xl font-bold text-white mb-2">
-                4.9/5
-              </div>
-              <div className="text-green-200/80 font-medium">Note moyenne</div>
-            </div>
-          </div>
         </div>
       </section>
-    </>
+
+      {/* FAQ */}
+      <section className="wrap sec">
+        <div className="center">
+          <div className="kicker">Questions fréquentes</div>
+          <h2 className="h2">Tout ce qu&apos;il faut savoir</h2>
+        </div>
+        <div className="faq">
+          {FAQ_ITEMS.map((item, idx) => (
+            <details key={item.q} open={idx === 0}>
+              <summary>{item.q}</summary>
+              <p>{item.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      {/* CTA FINAL */}
+      <section className="wrap" style={{ paddingBottom: 96 }}>
+        <div className="cta">
+          <div style={{ flex: "1 1 460px", minWidth: 0 }}>
+            <h2 className="h2" style={{ margin: 0 }}>
+              Rejoignez 10 000+ professionnels.
+            </h2>
+            <p className="lead" style={{ color: "#cfdcd8" }}>
+              Arrêtez de perdre du temps à chercher. Veillez efficacement avec
+              Niche — à lire ou à écouter.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="btn btn-green"
+            onClick={openOnboarding}
+          >
+            Créer ma veille gratuitement
+            <ArrowRightSvg />
+          </button>
+        </div>
+      </section>
+    </main>
   );
 }

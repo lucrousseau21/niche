@@ -2,6 +2,11 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import Header from "@/components/Header";
+import Footer from "@/components/Footer";
+import { CheckSvg } from "@/components/DomainCover";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Paiement - Niche",
@@ -16,9 +21,10 @@ const plans: Record<
     features: string[];
   }
 > = {
-  "Découverte": {
+  Découverte: {
     price: "0€",
-    description: "Testez Niche gratuitement avant de passer à une offre payante.",
+    description:
+      "Testez Niche gratuitement avant de passer à une offre payante.",
     features: [
       "1 newsletter / semaine",
       "Niches illimitées",
@@ -26,7 +32,7 @@ const plans: Record<
       "Avec publicités",
     ],
   },
-  "Premium": {
+  Premium: {
     price: "5.90€",
     description: "Accès illimité à toutes les fonctionnalités premium.",
     features: [
@@ -35,7 +41,7 @@ const plans: Record<
       "IA personnalisée",
       "Accès base de données",
       "Dashboard complet",
-      "Podcast (à venir)",
+      "Version audio de chaque actu",
     ],
   },
 };
@@ -59,34 +65,28 @@ export default async function CheckoutPage({
   const plan = plans[planName];
   const price = normalizeParam(params?.price) ?? plan?.price ?? "-";
 
-  // Action serveur exécutée lors du clic sur le bouton
   async function handlePayment(formData: FormData) {
     "use server";
-    
-    // Récupération sécurisée de la variable depuis le formulaire
+
     const selectedPlan = formData.get("planName") as string;
     const supabase = await createClient();
 
-    // 1. Vérifier si l'utilisateur est connecté
-    const { data: { user }, error } = await supabase.auth.getUser();
-    
+    const {
+      data: { user },
+      error,
+    } = await supabase.auth.getUser();
+
     if (error || !user) {
       redirect("/login");
     }
 
-    // CAS 1 : Plan Premium payant -> Redirection Stripe
     if (selectedPlan === "Premium") {
-      const STRIPE_CHECKOUT_URL = "https://buy.stripe.com/test_bJebJ10OsgizdN15ve93y00"; 
-      
-      // Sécurisation cruciale : on vérifie que l'email existe avant de l'encoder
+      const STRIPE_CHECKOUT_URL =
+        "https://buy.stripe.com/test_bJebJ10OsgizdN15ve93y00";
       const userEmail = user.email ? encodeURIComponent(user.email) : "";
       const urlWithEmail = `${STRIPE_CHECKOUT_URL}?prefilled_email=${userEmail}`;
-      
       redirect(urlWithEmail);
-    } 
-    
-    // CAS 2 : Plan gratuit Découverte -> Activation dans Supabase
-    else if (selectedPlan === "Découverte") {
+    } else if (selectedPlan === "Découverte") {
       await supabase.from("subscriptions").upsert(
         {
           user_id: user.id,
@@ -102,83 +102,169 @@ export default async function CheckoutPage({
   }
 
   return (
-    <div className="min-h-screen bg-[#F7FAF6]">
-      <div className="max-w-4xl mx-auto px-6 py-16">
-        <div className="rounded-3xl border border-gray-200 bg-white p-10 shadow-xl shadow-gray-200/50">
-          <div className="mb-8 text-center">
-            <p className="text-sm uppercase tracking-[0.2em] text-[#1A3D3B]/70 font-semibold">
-              Paiement
-            </p>
-            <h1 className="mt-4 text-4xl font-bold text-[#1A3D3B] tracking-tight">
-              Récapitulatif de votre abonnement
-            </h1>
-            <p className="mt-3 text-gray-500">
-              Vérifiez votre choix avant de finaliser votre abonnement.
-            </p>
-          </div>
+    <div className="min-h-screen flex flex-col">
+      <Header />
 
-          <form action={handlePayment} className="space-y-8">
-            {/* Input caché pour transmettre le plan à l'action serveur */}
-            <input type="hidden" name="planName" value={planName} />
-
-            <div className="rounded-3xl border border-[#E6F4EA] bg-[#F2FBF4] p-8">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <p className="text-sm uppercase tracking-[0.18em] text-[#1A3D3B]/70 font-medium">
-                    Offre sélectionnée
-                  </p>
-                  <h2 className="mt-2 text-3xl font-bold text-[#1A3D3B]">
-                    {planName}
-                  </h2>
-                </div>
-                <div className="rounded-3xl bg-white px-5 py-4 text-center shadow-sm shadow-green-200/50 min-w-[125px]">
-                  <p className="text-sm text-gray-500">Prix</p>
-                  <p className="mt-2 text-4xl font-bold text-[#1A3D3B]">{price}</p>
-                  {price !== "Sur devis" && price !== "0€" ? (
-                    <span className="text-sm text-gray-500">/ mois</span>
-                  ) : null}
-                </div>
-              </div>
-
-              <p className="mt-6 text-gray-600">
-                {plan?.description ?? "Aucune description disponible pour ce plan."}
+      <main
+        className="wrap"
+        style={{
+          flex: 1,
+          paddingTop: 48,
+          paddingBottom: 72,
+          maxWidth: 780,
+          width: "100%",
+        }}
+      >
+        <div className="panel" style={{ marginTop: 0 }}>
+          <div style={{ padding: "32px 28px" }}>
+            <div style={{ textAlign: "center", marginBottom: 28 }}>
+              <div className="kicker">Paiement</div>
+              <h1 className="h2" style={{ marginTop: 8 }}>
+                Récapitulatif de votre abonnement
+              </h1>
+              <p className="lead" style={{ marginTop: 10 }}>
+                Vérifiez votre choix avant de finaliser votre abonnement.
               </p>
             </div>
 
-            <div className="rounded-3xl border border-gray-200 bg-white p-8">
-              <h3 className="text-xl font-semibold text-[#1A3D3B] mb-4">
-                Ce que ce plan inclut
-              </h3>
-              <ul className="grid gap-3 sm:grid-cols-2">
-                {(plan?.features ?? ["Aucune fonctionnalité disponible"]).map((feature, i) => (
-                  <li key={i} className="flex items-center gap-3 rounded-2xl border border-gray-100 bg-[#F7FAF6] p-4 text-sm text-[#1A3D3B]">
-                    <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#4ADE80]/20 text-[#1A3D3B] font-bold">
-                      ✓
-                    </span>
-                    {feature}
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <form action={handlePayment} className="form" style={{ marginTop: 0 }}>
+              <input type="hidden" name="planName" value={planName} />
 
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between pt-4">
-              <Link
-                href="/pricing"
-                className="inline-flex justify-center rounded-2xl border border-gray-200 bg-white px-6 py-3 text-sm font-semibold text-[#1A3D3B] transition hover:bg-gray-50 text-center"
+              <div
+                style={{
+                  borderRadius: 18,
+                  border: "1px solid #c8efd6",
+                  background: "var(--soft)",
+                  padding: 24,
+                }}
               >
-                Retour aux offres
-              </Link>
+                <div
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 16,
+                  }}
+                >
+                  <div>
+                    <div className="kicker">Offre sélectionnée</div>
+                    <h2 style={{ fontSize: 28, marginTop: 6 }}>{planName}</h2>
+                  </div>
+                  <div
+                    style={{
+                      background: "#fff",
+                      borderRadius: 16,
+                      padding: "14px 20px",
+                      textAlign: "center",
+                      border: "1px solid var(--line)",
+                      minWidth: 120,
+                    }}
+                  >
+                    <div style={{ fontSize: 12, color: "var(--muted)" }}>
+                      Prix
+                    </div>
+                    <div
+                      style={{
+                        fontFamily: "Outfit, sans-serif",
+                        fontSize: 32,
+                        fontWeight: 800,
+                        color: "var(--dark)",
+                        lineHeight: 1.1,
+                        marginTop: 4,
+                      }}
+                    >
+                      {price}
+                    </div>
+                    {price !== "Sur devis" && price !== "0€" && (
+                      <span style={{ fontSize: 12, color: "var(--muted)" }}>
+                        / mois
+                      </span>
+                    )}
+                  </div>
+                </div>
 
-              <button
-                type="submit"
-                className="inline-flex justify-center rounded-2xl bg-[#1A3D3B] px-8 py-3 text-sm font-semibold text-white transition hover:bg-[#162e2d] text-center shadow-md shadow-emerald-950/10 cursor-pointer"
+                <p
+                  style={{
+                    margin: "16px 0 0",
+                    color: "var(--body)",
+                    fontSize: 15,
+                  }}
+                >
+                  {plan?.description ??
+                    "Aucune description disponible pour ce plan."}
+                </p>
+              </div>
+
+              <div
+                style={{
+                  borderRadius: 18,
+                  border: "1px solid var(--line)",
+                  background: "#fff",
+                  padding: 24,
+                }}
               >
-                {planName === "Premium" ? "Aller au paiement" : "Activer mon offre"}
-              </button>
-            </div>
-          </form>
+                <h3 style={{ fontSize: 18, marginBottom: 14 }}>
+                  Ce que ce plan inclut
+                </h3>
+                <ul
+                  style={{
+                    margin: 0,
+                    padding: 0,
+                    listStyle: "none",
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                    gap: 10,
+                  }}
+                >
+                  {(plan?.features ?? ["Aucune fonctionnalité disponible"]).map(
+                    (feature) => (
+                      <li
+                        key={feature}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 10,
+                          padding: 12,
+                          borderRadius: 12,
+                          background: "var(--cream)",
+                          border: "1px solid var(--line)",
+                          fontSize: 14,
+                        }}
+                      >
+                        <CheckSvg color="#16a34a" />
+                        <span>{feature}</span>
+                      </li>
+                    )
+                  )}
+                </ul>
+              </div>
+
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: 12,
+                  flexWrap: "wrap",
+                  paddingTop: 8,
+                }}
+              >
+                <Link href="/pricing" className="btn btn-ghost btn-sm">
+                  Retour aux offres
+                </Link>
+                <button type="submit" className="btn btn-dark">
+                  {planName === "Premium"
+                    ? "Aller au paiement"
+                    : "Activer mon offre"}
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
-      </div>
+      </main>
+
+      <Footer />
     </div>
   );
 }
